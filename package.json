@@ -21,7 +21,8 @@
 		"db:down": "docker compose down",
 		"db:generate": "drizzle-kit generate",
 		"db:migrate": "drizzle-kit migrate",
-		"db:studio": "drizzle-kit studio"
+		"db:studio": "drizzle-kit studio",
+		"nuvemshop:webhooks": "tsx --env-file-if-exists=.env.local scripts/nuvemshop-webhooks.ts"
 	},
 	"dependencies": {
 		"@radix-ui/react-dialog": "^1.3.1",
@@ -55,6 +56,7 @@
 		"postcss": "^8.5.6",
 		"tailwindcss": "^3.4.17",
 		"tailwindcss-animate": "^1.0.7",
+		"tsx": "^4.23.15",
 		"typescript": "~5.9.3",
 		"unpdf": "^2.2.3",
 		"vitest": "^5.1.2"
