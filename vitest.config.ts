@@ -10,6 +10,11 @@ export default defineConfig({
 	test: {
 		environment: "node",
 		include: ["src/**/*.test.{ts,tsx}"],
+		// Subir um Postgres em memória e aplicar todas as migrations leva
+		// segundos quando vários arquivos fazem isso em paralelo; os 5 s padrão
+		// estouram em máquinas carregadas e no CI.
+		testTimeout: 30_000,
+		hookTimeout: 30_000,
 		// Valores fixos para src/env.ts; testes de unidade nunca abrem conexão
 		// com este banco (use createTestDatabase de src/db/testing.ts).
 		env: {
