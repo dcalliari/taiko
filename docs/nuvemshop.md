@@ -49,23 +49,23 @@ Os passos 3, 4 e 6 precisam do site rodando com as rotas `/api` da loja.
    conta de parceiro e crie um app.
 2. Em **Dados básicos**, preencha:
 
-   | Campo do portal | Valor |
-   | --- | --- |
+   | Campo do portal                                                       | Valor                         |
+   | --------------------------------------------------------------------- | ----------------------------- |
    | URL para a qual redirecionaremos o Merchant após instalar a aplicação | `{APP_URL}/api/auth/callback` |
-   | URL Webhook Store Redact | `{APP_URL}/api/webhooks` |
-   | URL Webhook Customer Redact | `{APP_URL}/api/webhooks` |
-   | URL Customers Data Request Webhook | `{APP_URL}/api/webhooks` |
+   | URL Webhook Store Redact                                              | `{APP_URL}/api/webhooks`      |
+   | URL Webhook Customer Redact                                           | `{APP_URL}/api/webhooks`      |
+   | URL Customers Data Request Webhook                                    | `{APP_URL}/api/webhooks`      |
 
    `{APP_URL}` é o endereço público do site (por exemplo
    `https://kodon.exemplo.com.br`). Para instalar a partir da sua máquina, a URL
    de redirecionamento é a do servidor local: `http://localhost:3000/api/auth/callback`.
 3. Marque as permissões (scopes):
 
-   | Scope | Para quê |
-   | --- | --- |
-   | `read_products` | ler o catálogo e o estoque; webhooks de produto |
-   | `read_orders` | webhooks de pedido |
-   | `write_orders` | mesmo conjunto validado na DAM |
+   | Scope                | Para quê                                                         |
+   | -------------------- | ---------------------------------------------------------------- |
+   | `read_products`      | ler o catálogo e o estoque; webhooks de produto                  |
+   | `read_orders`        | webhooks de pedido                                               |
+   | `write_orders`       | mesmo conjunto validado na DAM                                   |
    | `write_draft_orders` | criar o Draft Order do checkout. Sem ele o checkout responde 403 |
 
 4. Guarde o **App ID** (`client_id`) e o **client secret**. O secret também
@@ -76,16 +76,16 @@ Os passos 3, 4 e 6 precisam do site rodando com as rotas `/api` da loja.
 Copie `.env.example` para `.env.local` (nunca versionado) e preencha. Em
 produção, os mesmos nomes vão nos secrets do host.
 
-| Variável | Para quê | De onde vem |
-| --- | --- | --- |
-| `NUVEMSHOP_CLIENT_ID` | instalar o app (OAuth) | Portal de Parceiros |
-| `NUVEMSHOP_CLIENT_SECRET` | OAuth e assinatura dos webhooks | Portal de Parceiros |
-| `NUVEMSHOP_STORE_ID` | loja alvo. Liga o modo real | passo 3 |
-| `NUVEMSHOP_ACCESS_TOKEN` | token da loja. Liga o modo real | passo 3 |
-| `NUVEMSHOP_APP_NAME` | identificação obrigatória nas chamadas | livre, ex.: `Kodon Taiko` |
-| `NUVEMSHOP_CONTACT_EMAIL` | contato obrigatório nas chamadas | e-mail do grupo |
-| `NUVEMSHOP_REGION` | `br` (padrão) ou `intl` | `br` |
-| `APP_URL` | callback do OAuth e webhooks | endereço público do site, sem barra final |
+| Variável                  | Para quê                               | De onde vem                               |
+| ------------------------- | -------------------------------------- | ----------------------------------------- |
+| `NUVEMSHOP_CLIENT_ID`     | instalar o app (OAuth)                 | Portal de Parceiros                       |
+| `NUVEMSHOP_CLIENT_SECRET` | OAuth e assinatura dos webhooks        | Portal de Parceiros                       |
+| `NUVEMSHOP_STORE_ID`      | loja alvo. Liga o modo real            | passo 3                                   |
+| `NUVEMSHOP_ACCESS_TOKEN`  | token da loja. Liga o modo real        | passo 3                                   |
+| `NUVEMSHOP_APP_NAME`      | identificação obrigatória nas chamadas | livre, ex.: `Kodon Taiko`                 |
+| `NUVEMSHOP_CONTACT_EMAIL` | contato obrigatório nas chamadas       | e-mail do grupo                           |
+| `NUVEMSHOP_REGION`        | `br` (padrão) ou `intl`                | `br`                                      |
+| `APP_URL`                 | callback do OAuth e webhooks           | endereço público do site, sem barra final |
 
 O modo real só liga com `NUVEMSHOP_STORE_ID` **e** `NUVEMSHOP_ACCESS_TOKEN`
 preenchidos. Faltando um dos dois, o site continua em modo MOCK.
@@ -176,15 +176,15 @@ por exemplo na mensagem de pós-compra configurada no admin.
 
 ## Problemas comuns
 
-| Sintoma | Causa provável |
-| --- | --- |
+| Sintoma                               | Causa provável                                                                           |
+| ------------------------------------- | ---------------------------------------------------------------------------------------- |
 | Site continua com catálogo provisório | falta `NUVEMSHOP_STORE_ID` ou `NUVEMSHOP_ACCESS_TOKEN`, ou o servidor não foi reiniciado |
-| Checkout responde 403 | o token não tem `write_draft_orders`: ajuste os scopes e reinstale o app |
-| API responde 401 | token trocado por uma reinstalação, ou app desinstalado |
-| API responde 400 | `NUVEMSHOP_CONTACT_EMAIL` vazio (a API exige contato no User-Agent) |
-| Webhook responde 401 | `NUVEMSHOP_CLIENT_SECRET` do site diferente do secret do app |
-| Comando de webhooks recusa a URL | o endereço não é HTTPS público (`localhost` não serve) |
-| Vitrine demora a refletir o admin | webhooks não registrados: rode o passo 4 |
+| Checkout responde 403                 | o token não tem `write_draft_orders`: ajuste os scopes e reinstale o app                 |
+| API responde 401                      | token trocado por uma reinstalação, ou app desinstalado                                  |
+| API responde 400                      | `NUVEMSHOP_CONTACT_EMAIL` vazio (a API exige contato no User-Agent)                      |
+| Webhook responde 401                  | `NUVEMSHOP_CLIENT_SECRET` do site diferente do secret do app                             |
+| Comando de webhooks recusa a URL      | o endereço não é HTTPS público (`localhost` não serve)                                   |
+| Vitrine demora a refletir o admin     | webhooks não registrados: rode o passo 4                                                 |
 
 ## Onde está cada coisa
 

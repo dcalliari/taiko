@@ -1,26 +1,36 @@
 import { describe, expect, it } from "vitest";
-import { adaptMockProduct } from "./catalogAdapter";
-import { defaultSelection, findVariant, isValueAvailable } from "./variants";
+import { adaptMockProduct, type MockVariant } from "./catalogAdapter";
+import {
+	chooseValue,
+	defaultSelection,
+	findVariant,
+	isValueAvailable,
+} from "./variants";
 
 const CATALOG = { provisional: true, categories: [] };
 
-const shirt = adaptMockProduct(
-	{
-		handle: "camiseta",
-		name: { pt: "Camiseta" },
-		description: {},
-		category: "clothing",
-		price: 89.9,
-		image: "https://img.example/camiseta.jpg",
-		options: [{ pt: "Tamanho" }, { pt: "Cor" }],
-		variants: [
-			{ values: ["P", "Preto"], stock: 0 },
-			{ values: ["P", "Vermelho"], stock: 2 },
-			{ values: ["M", "Preto"], stock: 5 },
-		],
-	},
-	CATALOG,
-);
+function shirtWith(variants: MockVariant[]) {
+	return adaptMockProduct(
+		{
+			handle: "camiseta",
+			name: { pt: "Camiseta" },
+			description: {},
+			category: "clothing",
+			price: 89.9,
+			image: "https://img.example/camiseta.jpg",
+			options: [{ pt: "Tamanho" }, { pt: "Cor" }],
+			variants,
+		},
+		CATALOG,
+	);
+}
+
+const shirt = shirtWith([
+	{ values: ["P", "Preto"], stock: 0 },
+	{ values: ["P", "Vermelho"], stock: 2 },
+	{ values: ["M", "Preto"], stock: 5 },
+	{ values: ["G", "Azul"], stock: 0 },
+]);
 
 const poster = adaptMockProduct(
 	{
@@ -56,19 +66,19 @@ describe("findVariant", () => {
 });
 
 describe("isValueAvailable", () => {
-	it("é false para um valor cujas variações estão todas esgotadas ou não existem", () => {
-		expect(isValueAvailable(shirt, ["P", null], 1, "Preto")).toBe(false);
-		expect(isValueAvailable(shirt, ["M", null], 1, "Vermelho")).toBe(false);
+	it("é true enquanto alguma variação com o valor pode ser comprada", () => {
+		// P + Preto está esgotado, mas Preto ainda existe no M.
+		expect(isValueAvailable(shirt, 1, "Preto")).toBe(true);
+		expect(isValueAvailable(shirt, 0, "P")).toBe(true);
 	});
 
-	it("é true quando o valor ainda leva a uma variação com estoque", () => {
-		expect(isValueAvailable(shirt, ["P", null], 1, "Vermelho")).toBe(true);
-		expect(isValueAvailable(shirt, [null, null], 1, "Preto")).toBe(true);
+	it("é false para um valor cujas variações estão todas esgotadas", () => {
+		expect(isValueAvailable(shirt, 0, "G")).toBe(false);
+		expect(isValueAvailable(shirt, 1, "Azul")).toBe(false);
 	});
 
-	it("avalia um valor contra as outras opções, não contra a que está sendo trocada", () => {
-		// P + Preto está esgotado, mas trocar o tamanho para M torna a compra possível.
-		expect(isValueAvailable(shirt, ["P", "Preto"], 0, "M")).toBe(true);
+	it("é false para um valor que o produto não tem", () => {
+		expect(isValueAvailable(shirt, 0, "GG")).toBe(false);
 	});
 });
 
@@ -82,22 +92,85 @@ describe("defaultSelection", () => {
 	});
 
 	it("começa na primeira variação quando tudo está esgotado", () => {
-		const soldOut = adaptMockProduct(
+		const soldOut = shirtWith([
+			{ values: ["P", "Preto"], stock: 0 },
+			{ values: ["M", "Azul"], stock: 0 },
+		]);
+		expect(defaultSelection(soldOut)).toEqual(["P", "Preto"]);
+	});
+});
+
+describe("chooseValue", () => {
+	it("troca só a opção escolhida quando a combinação pode ser comprada", () => {
+		const blue = shirtWith([
+			{ values: ["P", "Preto"], stock: 1 },
+			{ values: ["M", "Preto"], stock: 1 },
+			{ values: ["M", "Azul"], stock: 1 },
+		]);
+		expect(chooseValue(blue, ["P", "Preto"], 0, "M")).toEqual(["M", "Preto"]);
+	});
+
+	it("ajusta as outras opções quando a combinação pedida está esgotada", () => {
+		// De P + Vermelho, pedir Preto: P + Preto esgotou, sobra M + Preto.
+		expect(chooseValue(shirt, ["P", "Vermelho"], 1, "Preto")).toEqual([
+			"M",
+			"Preto",
+		]);
+	});
+
+	it("ajusta as outras opções quando a combinação pedida não existe", () => {
+		// De P + Vermelho, pedir M: M + Vermelho não existe, sobra M + Preto.
+		expect(chooseValue(shirt, ["P", "Vermelho"], 0, "M")).toEqual([
+			"M",
+			"Preto",
+		]);
+	});
+
+	it("chega a qualquer variação disponível a partir de qualquer outra", () => {
+		const buyable = shirt.variants.filter((v) => v.available);
+		for (const from of buyable) {
+			for (const to of buyable) {
+				let selection = from.values.map((v) => v.key);
+				for (const [i, value] of to.values.entries()) {
+					selection = chooseValue(shirt, selection, i, value.key).map(
+						(key) => key ?? "",
+					);
+				}
+				expect(findVariant(shirt, selection)?.available, to.id).toBe(true);
+			}
+		}
+	});
+
+	it("preserva o máximo do que já estava escolhido", () => {
+		const three = adaptMockProduct(
 			{
-				handle: "bone",
-				name: { pt: "Boné" },
+				handle: "moletom",
+				name: { pt: "Moletom" },
 				description: {},
 				category: "clothing",
-				price: 59.9,
-				image: "https://img.example/bone.jpg",
-				options: [{ pt: "Cor" }],
+				price: 189.9,
+				image: "https://img.example/moletom.jpg",
+				options: [{ pt: "Tamanho" }, { pt: "Cor" }, { pt: "Capuz" }],
 				variants: [
-					{ values: ["Preto"], stock: 0 },
-					{ values: ["Azul"], stock: 0 },
+					{ values: ["P", "Preto", "Sim"], stock: 1 },
+					{ values: ["M", "Azul", "Não"], stock: 1 },
+					{ values: ["M", "Preto", "Não"], stock: 1 },
+					{ values: ["M", "Preto", "Sim"], stock: 1 },
 				],
 			},
 			CATALOG,
 		);
-		expect(defaultSelection(soldOut)).toEqual(["Preto"]);
+		expect(chooseValue(three, ["P", "Preto", "Sim"], 0, "M")).toEqual([
+			"M",
+			"Preto",
+			"Sim",
+		]);
+	});
+
+	it("marca o valor mesmo sem variação disponível, para a tela mostrar o esgotado", () => {
+		expect(chooseValue(shirt, ["P", "Vermelho"], 0, "G")).toEqual([
+			"G",
+			"Vermelho",
+		]);
 	});
 });

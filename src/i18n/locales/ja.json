@@ -283,48 +283,9 @@
 		"description": "鼓動アマゾン太鼓の限定グッズを購入してサポートしてください。すべての購入がアマゾンでの太鼓の伝統を守る助けになります。",
 		"backHome": "ホームに戻る",
 		"filters": {
-			"all": "すべて",
-			"clothing": "衣類",
-			"accessories": "アクセサリー",
-			"music": "音楽"
-		},
-		"products": {
-			"tshirt": {
-				"name": "鼓動公式Tシャツ",
-				"description": "鼓動アマゾン太鼓の限定プリント入り100%コットンTシャツ。"
-			},
-			"hoodie": {
-				"name": "鼓動プレミアムパーカー",
-				"description": "鼓動ロゴ刺繍入りの快適なフード付きパーカー。"
-			},
-			"bachi": {
-				"name": "手作りバチ",
-				"description": "地元の職人が手作りした太鼓用バチのペア。"
-			},
-			"cd": {
-				"name": "CD - アマゾンのリズム",
-				"description": "オリジナル作品を収録したデビューアルバム。"
-			},
-			"poster": {
-				"name": "鼓動アートポスター",
-				"description": "高品質紙に印刷された50x70cmのアートポスター。"
-			},
-			"cap": {
-				"name": "鼓動キャップ",
-				"description": "アジャスター付き刺繍キャップ。"
-			},
-			"totebag": {
-				"name": "鼓動エコバッグ",
-				"description": "アートプリント入りコットンエコバッグ。"
-			},
-			"vinyl": {
-				"name": "レコード - 限定版",
-				"description": "コレクター向け特別ジャケットアート付き限定レコード。"
-			}
+			"all": "すべて"
 		},
 		"addToCart": "カートに追加",
-		"selectSize": "サイズを選択：",
-		"size": "サイズ",
 		"cancel": "キャンセル",
 		"cart": "カート",
 		"emptyCart": "カートは空です",
@@ -332,12 +293,52 @@
 		"checkout": "購入手続きへ",
 		"checkoutDisclaimer": "これはデモストアです。実際の購入は処理されません。",
 		"disclaimer": "⚠️ これはプレゼンテーション目的のデモストアです。商品と価格は架空であり、実際の取引は行われません。",
-		"oneSize": "フリーサイズ",
-		"openCart": "カートを開く",
+		"openCart": "カートを開く、商品 {count} 点",
 		"closeCart": "カートを閉じる",
 		"increase": "数量を増やす",
 		"decrease": "数量を減らす",
-		"remove": "カートから削除"
+		"remove": "カートから削除",
+		"backToStore": "ショップに戻る",
+		"soldOut": "売り切れ",
+		"priceFrom": "{price}から",
+		"quantity": "数量",
+		"lowStock": "残り{count}点",
+		"shippingNote": "送料とお支払いは次のステップで確定します。",
+		"cartUpdated": "カートを更新しました。一部の商品の価格または在庫状況が変わりました。",
+		"unavailable": {
+			"title": "ただいまショップをご利用いただけません",
+			"description": "商品を読み込めませんでした。しばらくしてからもう一度お試しください。"
+		},
+		"checkoutPage": {
+			"title": "購入手続き",
+			"contact": "お客様情報",
+			"contactHelp": "住所、送料、お支払いは、次に移動するNuvemshopの安全なチェックアウトで入力します。",
+			"firstName": "名",
+			"lastName": "姓",
+			"email": "メールアドレス",
+			"phone": "電話番号（任意）",
+			"summary": "ご注文内容",
+			"shipping": "送料",
+			"shippingValue": "お支払い時に計算",
+			"subtotal": "小計",
+			"submit": "お支払いへ進む",
+			"submitting": "在庫を確認しています…",
+			"secure": "お支払いはNuvemshopの安全なチェックアウトで行われます",
+			"empty": "カートは空です。",
+			"preview": "デモストアのため、お支払いはまだできません。ショップが接続されると、このボタンから安全なチェックアウトへ進みます。",
+			"errors": {
+				"contact": "名、姓、メールアドレスをご確認ください。",
+				"unavailable": "一部の商品はご希望の数量をご用意できなくなりました。カートを調整しましたので、内容をご確認のうえもう一度お試しください。",
+				"generic": "お支払いを開始できませんでした。しばらくしてからもう一度お試しください。",
+				"network": "接続できません。インターネット接続をご確認のうえ、もう一度お試しください。"
+			}
+		},
+		"orderConfirmed": {
+			"label": "ありがとうございます",
+			"title": "ご注文を承りました",
+			"description": "ご注文を受け付けました。お支払いの確認と配送状況はメールでお知らせします。",
+			"back": "ショップに戻る"
+		}
 	},
 	"terms": {
 		"title": "利用規約",

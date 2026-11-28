@@ -32,16 +32,34 @@ export async function getCatalog(): Promise<Catalog> {
 	return creds ? loadStoreCatalog(creds.storeId) : loadCatalog(null);
 }
 
+/**
+ * Como `getCatalog`, mas null quando a Nuvemshop não responde: a página mostra
+ * o aviso de loja indisponível em vez de quebrar. Nunca cai para o catálogo
+ * mock, que passaria produtos fictícios por reais.
+ */
+export async function getCatalogOrNull(): Promise<Catalog | null> {
+	try {
+		return await getCatalog();
+	} catch (error) {
+		console.error("[loja] catálogo indisponível", error);
+		return null;
+	}
+}
+
 export interface ProductLookup {
 	/** null quando o handle não existe no catálogo. */
 	product: UIProduct | null;
 	mock: boolean;
 }
 
-/** Um produto pelo handle da URL. */
+/** Um produto pelo handle da URL. null quando o catálogo está indisponível. */
 export async function getProductByHandle(
 	handle: string,
-): Promise<ProductLookup> {
-	const { products, mock } = await getCatalog();
-	return { product: products.find((p) => p.handle === handle) ?? null, mock };
+): Promise<ProductLookup | null> {
+	const catalog = await getCatalogOrNull();
+	if (!catalog) return null;
+	return {
+		product: catalog.products.find((p) => p.handle === handle) ?? null,
+		mock: catalog.mock,
+	};
 }

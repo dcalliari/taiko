@@ -12,7 +12,7 @@ const line: Omit<CartLine, "qty"> = {
 	variantId: "camiseta:P",
 	handle: "camiseta",
 	name: { pt: "Camiseta" },
-	options: [{ pt: "P" }],
+	options: [{ name: { pt: "Tamanho" }, value: { pt: "P" } }],
 	priceCents: 8990,
 	image: null,
 	stock: 3,

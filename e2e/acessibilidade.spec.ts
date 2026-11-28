@@ -33,7 +33,14 @@ async function expectNoViolations(page: Page) {
 }
 
 test.describe("acessibilidade (WCAG 2.1 AA)", () => {
-	for (const path of ["/", "/ja", "/loja", "/pagina-que-nao-existe"]) {
+	for (const path of [
+		"/",
+		"/ja",
+		"/loja",
+		"/loja/produto/moletom-kodon-premium",
+		"/loja/pedido-confirmado",
+		"/pagina-que-nao-existe",
+	]) {
 		test(`sem violações em ${path}`, async ({ page }) => {
 			await page.goto(path);
 			await revealAllSections(page);
@@ -49,6 +56,49 @@ test.describe("acessibilidade (WCAG 2.1 AA)", () => {
 			.click();
 		await expect(
 			page.getByRole("dialog", { name: "Carrinho (1)" }),
+		).toBeVisible();
+		await page.waitForTimeout(1000);
+
+		await expectNoViolations(page);
+	});
+
+	for (const { path, add, checkout, pay } of [
+		{
+			path: "/loja",
+			add: "Adicionar: Bachi Artesanal",
+			checkout: "Finalizar Compra",
+			pay: "Ir para o pagamento",
+		},
+		{
+			path: "/ja/loja",
+			add: "カートに追加: 手作りバチ",
+			checkout: "購入手続きへ",
+			pay: "お支払いへ進む",
+		},
+	]) {
+		// Com itens, o botão flutuante do carrinho mostra a contagem.
+		test(`sem violações no checkout com itens no carrinho a partir de ${path}`, async ({
+			page,
+		}) => {
+			await page.goto(path);
+			await page.getByRole("button", { name: add }).click();
+			await page.getByRole("link", { name: checkout }).click();
+			await expect(page.getByRole("button", { name: pay })).toBeVisible();
+			await page.waitForTimeout(1000);
+
+			await expectNoViolations(page);
+		});
+	}
+
+	test("sem violações escolhendo a variação de um produto", async ({
+		page,
+	}) => {
+		await page.goto("/loja");
+		await page
+			.getByRole("button", { name: "Adicionar: Moletom Kodon Premium" })
+			.click();
+		await expect(
+			page.getByRole("dialog", { name: "Moletom Kodon Premium" }),
 		).toBeVisible();
 		await page.waitForTimeout(1000);
 

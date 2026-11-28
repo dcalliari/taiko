@@ -18,13 +18,19 @@ export const MAX_LINE_QTY = 99;
 /** Teto de variações diferentes em um carrinho. */
 export const MAX_CART_LINES = 30;
 
+/** Uma opção escolhida, ex.: Tamanho = G. */
+export interface CartLineOption {
+	name: LocalizedText;
+	value: LocalizedText;
+}
+
 export interface CartLine {
 	productId: string;
 	variantId: string;
 	handle: string;
 	name: LocalizedText;
-	/** Rótulos dos valores escolhidos, na ordem das opções. */
-	options: LocalizedText[];
+	/** O valor escolhido em cada opção do produto, na ordem das opções. */
+	options: CartLineOption[];
 	priceCents: number;
 	image: string | null;
 	/** Estoque da variação na última atualização da linha; null = ilimitado. */
@@ -74,7 +80,10 @@ export function lineFromVariant(
 		variantId: variant.id,
 		handle: product.handle,
 		name: product.name,
-		options: variant.values.map((v) => v.label),
+		options: variant.values.map((value, i) => ({
+			name: product.options[i]?.name ?? {},
+			value: value.label,
+		})),
 		priceCents: variant.priceCents,
 		image: variant.image ?? product.images[0]?.src ?? null,
 		stock: variant.stock,
@@ -187,6 +196,12 @@ function isText(value: unknown): value is LocalizedText {
 	);
 }
 
+function isOption(value: unknown): value is CartLineOption {
+	if (typeof value !== "object" || value === null) return false;
+	const option = value as Record<string, unknown>;
+	return isText(option.name) && isText(option.value);
+}
+
 function parseLine(raw: unknown): CartLine | null {
 	if (typeof raw !== "object" || raw === null) return null;
 	const l = raw as Record<string, unknown>;
@@ -197,7 +212,7 @@ function parseLine(raw: unknown): CartLine | null {
 		typeof l.handle !== "string" ||
 		!isText(l.name) ||
 		!Array.isArray(l.options) ||
-		!l.options.every(isText) ||
+		!l.options.every(isOption) ||
 		typeof l.priceCents !== "number" ||
 		!Number.isInteger(l.priceCents) ||
 		l.priceCents < 0 ||
