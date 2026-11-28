@@ -1,17 +1,17 @@
 /**
- * Checkout handoff through a DRAFT ORDER.
+ * Passagem para o checkout por DRAFT ORDER.
  *
- * Nuvemshop has no headless checkout: the supported path for an own
- * storefront is to create a Draft Order with the items and the contact and
- * send the customer to the HOSTED checkout it returns, where address,
- * shipping and payment happen.
+ * A Nuvemshop não tem checkout headless: o caminho suportado para uma vitrine
+ * própria é criar um Draft Order com os itens e o contato e mandar o cliente
+ * para o checkout HOSPEDADO que ela devolve, onde ficam endereço, frete e
+ * pagamento.
  *
- * The address is not sent: the creation does not keep `shipping_address` and
- * the hosted checkout asks for the postal code anyway, since that is where
- * shipping is quoted.
+ * O endereço não é enviado: a criação não guarda `shipping_address` e o
+ * checkout hospedado pede o CEP de qualquer forma, porque é lá que o frete é
+ * cotado.
  *
- * Needs the `write_draft_orders` scope, otherwise the API answers 403.
- * Ref: https://tiendanube.github.io/api-documentation/resources/draft-order
+ * Exige o scope `write_draft_orders`; sem ele a API responde 403.
+ * Ref.: https://tiendanube.github.io/api-documentation/resources/draft-order
  */
 import { nsRequest } from "./client";
 import type { NuvemshopCreds } from "./config";
@@ -31,15 +31,15 @@ export interface DraftOrderContact {
 
 export interface DraftOrderCheckout {
 	id: number;
-	/** Absolute URL of the hosted checkout. */
+	/** URL absoluta do checkout hospedado. */
 	checkoutUrl: string;
 }
 
-/** The documentation shows these URLs without a scheme. */
+/** A documentação mostra estas URLs sem o esquema. */
 function absoluteHttpsUrl(raw: string): string {
 	const url = new URL(/^https?:\/\//i.test(raw) ? raw : `https://${raw}`);
 	if (url.protocol !== "https:") {
-		throw new Error("Draft order checkout URL is not https");
+		throw new Error("A URL de checkout do draft order não é https");
 	}
 	return url.toString();
 }
@@ -67,6 +67,6 @@ export async function createDraftOrder(
 	});
 
 	const url = data?.checkout_url || data?.abandoned_checkout_url;
-	if (!url) throw new Error("Draft order answered without a checkout URL");
+	if (!url) throw new Error("O draft order veio sem URL de checkout");
 	return { id: data.id, checkoutUrl: absoluteHttpsUrl(url) };
 }

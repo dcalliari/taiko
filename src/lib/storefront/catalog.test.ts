@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import mockData from "../../data/store-mock.json";
-import { jsonResponse, stubFetch, TEST_CREDS } from "../nuvemshop/testing";
+import mockData from "@/data/store-mock.json";
+import { jsonResponse, stubFetch, TEST_CREDS } from "@/lib/nuvemshop/testing";
 import { loadCatalog, MOCK_PRODUCTS } from "./catalog";
 import { localize } from "./catalogAdapter";
 
@@ -9,7 +9,7 @@ afterEach(() => {
 });
 
 describe("loadCatalog", () => {
-	it("serves the mock catalog, without any request, in MOCK mode", async () => {
+	it("serve o catálogo mock, sem nenhuma requisição, no modo MOCK", async () => {
 		const { requests } = stubFetch();
 
 		const catalog = await loadCatalog(null);
@@ -19,7 +19,7 @@ describe("loadCatalog", () => {
 		expect(requests).toHaveLength(0);
 	});
 
-	it("serves the products of the store when there are credentials", async () => {
+	it("serve os produtos da loja quando há credenciais", async () => {
 		stubFetch(
 			jsonResponse([
 				{
@@ -59,13 +59,13 @@ describe("loadCatalog", () => {
 	});
 });
 
-describe("mock catalog (src/data/store-mock.json)", () => {
-	it("is flagged as provisional, so the UI can say the data is a placeholder", () => {
+describe("catálogo mock (src/data/store-mock.json)", () => {
+	it("está marcado como provisório, para a interface avisar que o dado é fictício", () => {
 		expect(mockData.provisional).toBe(true);
 		expect(MOCK_PRODUCTS.every((p) => p.provisional)).toBe(true);
 	});
 
-	it("has every product sellable, priced, categorized and named in pt and ja", () => {
+	it("tem todo produto à venda, com preço, categoria e nome em pt e ja", () => {
 		expect(MOCK_PRODUCTS.length).toBeGreaterThan(0);
 		for (const product of MOCK_PRODUCTS) {
 			expect(product.available, product.handle).toBe(true);
@@ -80,7 +80,7 @@ describe("mock catalog (src/data/store-mock.json)", () => {
 		}
 	});
 
-	it("has unique handles and variant ids", () => {
+	it("tem handles e ids de variação únicos", () => {
 		const handles = MOCK_PRODUCTS.map((p) => p.handle);
 		const variantIds = MOCK_PRODUCTS.flatMap((p) =>
 			p.variants.map((v) => v.id),
@@ -89,7 +89,7 @@ describe("mock catalog (src/data/store-mock.json)", () => {
 		expect(new Set(variantIds).size).toBe(variantIds.length);
 	});
 
-	it("exercises variations, stock above 1 and a sold out variant", () => {
+	it("exercita variações, estoque acima de 1 e uma variação esgotada", () => {
 		const variants = MOCK_PRODUCTS.flatMap((p) => p.variants);
 		expect(MOCK_PRODUCTS.some((p) => p.options.length > 0)).toBe(true);
 		expect(variants.some((v) => (v.stock ?? 0) > 1)).toBe(true);

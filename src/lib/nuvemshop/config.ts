@@ -1,55 +1,38 @@
 /**
- * Central configuration of the Nuvemshop/Tiendanube API, read from the
- * environment at call time. Server only: none of these variables may be
- * exposed to the browser.
+ * Configuração da API Nuvemshop/Tiendanube, lida de `env`. Só no servidor:
+ * nenhuma destas variáveis pode chegar ao navegador.
  */
+import { env } from "@/env";
 
-/** Pinned API version: the base URL always carries it. */
+/** Versão da API fixada: a URL base sempre a carrega. */
 export const API_VERSION = "2025-03";
 
-export type Region = "br" | "intl";
-
-function env(name: string): string | undefined {
-	const value = process.env[name]?.trim();
-	return value ? value : undefined;
-}
-
-function region(): Region {
-	return env("NUVEMSHOP_REGION") === "intl" ? "intl" : "br";
-}
-
-/** API host for the configured region. */
+/** Host da API da região configurada. */
 export function apiHost(): string {
-	return region() === "intl"
+	return env.NUVEMSHOP_REGION === "intl"
 		? "https://api.tiendanube.com"
 		: "https://api.nuvemshop.com.br";
 }
 
-/** Host of the app authorization pages and of the token exchange. */
+/** Host das páginas de autorização do app e da troca do código pelo token. */
 export function authHost(): string {
-	return region() === "intl"
+	return env.NUVEMSHOP_REGION === "intl"
 		? "https://www.tiendanube.com"
 		: "https://www.nuvemshop.com.br";
 }
 
-/** Resource base URL: {host}/{version}/{store_id}. */
+/** URL base dos recursos: {host}/{versão}/{store_id}. */
 export function apiBase(storeId: string): string {
 	return `${apiHost()}/${API_VERSION}/${encodeURIComponent(storeId)}`;
 }
 
-/** Public URL of this site, without a trailing slash. */
-export function appUrl(): string | null {
-	return env("APP_URL")?.replace(/\/+$/, "") ?? null;
-}
-
 /**
- * Mandatory User-Agent, "AppName (contact)": without it the API answers 400.
- * The contact is the e-mail, or the site URL when no e-mail is configured.
+ * User-Agent obrigatório, "NomeDoApp (contato)": sem ele a API responde 400.
+ * O contato é o e-mail ou, na falta dele, o endereço do site.
  */
 export function userAgent(): string {
-	const name = env("NUVEMSHOP_APP_NAME") ?? "Kodon Taiko";
-	const contact = env("NUVEMSHOP_CONTACT_EMAIL") ?? appUrl();
-	return contact ? `${name} (${contact})` : name;
+	const contact = env.NUVEMSHOP_CONTACT_EMAIL ?? env.NEXT_PUBLIC_SITE_URL;
+	return `${env.NUVEMSHOP_APP_NAME} (${contact})`;
 }
 
 export interface NuvemshopCreds {
@@ -58,18 +41,14 @@ export interface NuvemshopCreds {
 }
 
 /**
- * Store credentials from the environment. null when they are not configured,
- * which is the signal for the storefront to run in MOCK mode.
+ * Credenciais da loja. null quando não estão configuradas, que é o sinal para
+ * a vitrine rodar em modo MOCK.
  */
 export function credsFromEnv(): NuvemshopCreds | null {
-	const storeId = env("NUVEMSHOP_STORE_ID");
-	const accessToken = env("NUVEMSHOP_ACCESS_TOKEN");
+	const storeId = env.NUVEMSHOP_STORE_ID;
+	const accessToken = env.NUVEMSHOP_ACCESS_TOKEN;
 	if (!storeId || !accessToken) return null;
 	return { storeId, accessToken };
-}
-
-export function isConfigured(): boolean {
-	return credsFromEnv() !== null;
 }
 
 export interface NuvemshopAppCreds {
@@ -77,10 +56,10 @@ export interface NuvemshopAppCreds {
 	clientSecret: string;
 }
 
-/** App credentials (Partners Portal): OAuth and webhook signature. */
+/** Credenciais do app (Portal de Parceiros): OAuth e assinatura dos webhooks. */
 export function appCredsFromEnv(): NuvemshopAppCreds | null {
-	const clientId = env("NUVEMSHOP_CLIENT_ID");
-	const clientSecret = env("NUVEMSHOP_CLIENT_SECRET");
+	const clientId = env.NUVEMSHOP_CLIENT_ID;
+	const clientSecret = env.NUVEMSHOP_CLIENT_SECRET;
 	if (!clientId || !clientSecret) return null;
 	return { clientId, clientSecret };
 }

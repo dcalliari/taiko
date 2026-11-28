@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { NSProduct, NSVariant } from "../nuvemshop/types";
+import type { NSProduct, NSVariant } from "@/lib/nuvemshop/types";
 import {
 	adaptMockCatalog,
 	adaptProduct,
@@ -41,7 +41,7 @@ function nsProduct(overrides: Partial<NSProduct> = {}): NSProduct {
 }
 
 describe("localize", () => {
-	it("picks the language, then its base, then pt, then anything", () => {
+	it("escolhe o idioma, depois o idioma base, depois pt, depois qualquer um", () => {
 		const text = { pt: "Tamanho", ja: "サイズ" };
 		expect(localize(text, "ja")).toBe("サイズ");
 		expect(localize(text, "pt-BR")).toBe("Tamanho");
@@ -53,7 +53,7 @@ describe("localize", () => {
 });
 
 describe("htmlToText", () => {
-	it("turns blocks into lines, drops tags and decodes entities", () => {
+	it("transforma blocos em linhas, tira as tags e decodifica as entidades", () => {
 		expect(
 			htmlToText(
 				"<p>Feita &agrave; m&atilde;o &amp; com <b>carinho</b>.</p><ul><li>50&#215;70cm</li><li>papel &#x2764;</li></ul>",
@@ -61,32 +61,32 @@ describe("htmlToText", () => {
 		).toBe("Feita à mão & com carinho.\n50×70cm\npapel ❤");
 	});
 
-	it("leaves no markup behind, even from hostile input", () => {
+	it("não deixa marcação para trás, nem com entrada hostil", () => {
 		const text = htmlToText(
 			'<img src=x onerror="alert(1)"><script>x()</script>ok',
 		);
 		expect(text).not.toMatch(/[<>]/);
 	});
 
-	it("decodes the typographic entities of the editor", () => {
+	it("decodifica as entidades tipográficas do editor", () => {
 		expect(htmlToText("Kodon &mdash; &ldquo;taiko&rdquo;&hellip;")).toBe(
 			"Kodon \u2014 \u201Ctaiko\u201D\u2026",
 		);
 	});
 
-	it("keeps an unknown or invalid entity as written", () => {
+	it("mantém como veio uma entidade desconhecida ou inválida", () => {
 		expect(htmlToText("&foo; &#99999999999;")).toBe("&foo; &#99999999999;");
 	});
 });
 
 describe("variantStock", () => {
-	it("counts unmanaged, null and empty stock as unlimited", () => {
+	it("conta estoque sem controle, null e vazio como ilimitado", () => {
 		expect(variantStock({ stock: 3, stock_management: false })).toBeNull();
 		expect(variantStock({ stock: null })).toBeNull();
 		expect(variantStock({ stock: "" })).toBeNull();
 	});
 
-	it("reads the number, never below zero", () => {
+	it("lê o número, nunca abaixo de zero", () => {
 		expect(variantStock({ stock: 7, stock_management: true })).toBe(7);
 		expect(variantStock({ stock: "4" })).toBe(4);
 		expect(variantStock({ stock: 0 })).toBe(0);
@@ -94,8 +94,8 @@ describe("variantStock", () => {
 	});
 });
 
-describe("adaptProduct (real store)", () => {
-	it("adapts a product without variations into a single variant", () => {
+describe("adaptProduct (loja real)", () => {
+	it("adapta um produto sem variações em uma única variação", () => {
 		const p = adaptProduct(nsProduct());
 
 		expect(p).toMatchObject({
@@ -126,7 +126,7 @@ describe("adaptProduct (real store)", () => {
 		]);
 	});
 
-	it("builds the options from the attributes, with distinct values in order", () => {
+	it("monta as opções a partir dos atributos, com valores distintos e em ordem", () => {
 		const p = adaptProduct(
 			nsProduct({
 				attributes: [{ pt: "Tamanho" }, { pt: "Cor" }],
@@ -150,7 +150,7 @@ describe("adaptProduct (real store)", () => {
 		]);
 	});
 
-	it("sums the stock of the variants and stays available while one has stock", () => {
+	it("soma o estoque das variações e segue disponível enquanto uma tiver estoque", () => {
 		const p = adaptProduct(
 			nsProduct({
 				attributes: [{ pt: "Tamanho" }],
@@ -166,14 +166,14 @@ describe("adaptProduct (real store)", () => {
 		expect(p.available).toBe(true);
 	});
 
-	it("is unavailable when every variant is sold out", () => {
+	it("fica indisponível quando todas as variações esgotam", () => {
 		const p = adaptProduct(nsProduct({ variants: [nsVariant({ stock: 0 })] }));
 		expect(p.available).toBe(false);
 		expect(p.totalStock).toBe(0);
 		expect(p.priceCents).toBe(8990);
 	});
 
-	it("reports unlimited stock as null", () => {
+	it("informa estoque ilimitado como null", () => {
 		const p = adaptProduct(
 			nsProduct({
 				variants: [nsVariant({ stock: null, stock_management: false })],
@@ -184,7 +184,7 @@ describe("adaptProduct (real store)", () => {
 		expect(p.available).toBe(true);
 	});
 
-	it("shows the promotional price and keeps the regular one for comparison", () => {
+	it("mostra o preço promocional e guarda o cheio para comparação", () => {
 		const p = adaptProduct(
 			nsProduct({
 				variants: [nsVariant({ price: "100.00", promotional_price: "79.90" })],
@@ -194,7 +194,7 @@ describe("adaptProduct (real store)", () => {
 		expect(p.compareAtCents).toBe(10000);
 	});
 
-	it("ignores a promotional price that is not lower than the regular one", () => {
+	it("ignora um preço promocional que não é menor que o cheio", () => {
 		const p = adaptProduct(
 			nsProduct({
 				variants: [nsVariant({ price: "50.00", promotional_price: "50.00" })],
@@ -204,7 +204,7 @@ describe("adaptProduct (real store)", () => {
 		expect(p.compareAtCents).toBeNull();
 	});
 
-	it("uses the lowest price that can be bought as the 'from' price", () => {
+	it("usa o menor preço que pode ser comprado como 'a partir de'", () => {
 		const p = adaptProduct(
 			nsProduct({
 				attributes: [{ pt: "Tamanho" }],
@@ -219,7 +219,7 @@ describe("adaptProduct (real store)", () => {
 		expect(p.priceVaries).toBe(true);
 	});
 
-	it("cannot sell a variant without price", () => {
+	it("não vende uma variação sem preço", () => {
 		const p = adaptProduct(
 			nsProduct({ variants: [nsVariant({ price: null })] }),
 		);
@@ -228,14 +228,14 @@ describe("adaptProduct (real store)", () => {
 		expect(p.priceCents).toBe(0);
 	});
 
-	it("keeps exact cents for prices that are inexact as floats", () => {
+	it("mantém os centavos exatos de preços que são inexatos em ponto flutuante", () => {
 		const p = adaptProduct(
 			nsProduct({ variants: [nsVariant({ price: "1.15" })] }),
 		);
 		expect(p.priceCents).toBe(115);
 	});
 
-	it("orders the images and links each variant to its own", () => {
+	it("ordena as fotos e liga cada variação à sua", () => {
 		const p = adaptProduct(
 			nsProduct({
 				images: [
@@ -257,17 +257,17 @@ describe("adaptProduct (real store)", () => {
 		expect(p.variants[0].image).toBe("https://cdn.example/b.jpg");
 	});
 
-	it("falls back to the id when the product has no handle", () => {
+	it("usa o id quando o produto não tem handle", () => {
 		expect(adaptProduct(nsProduct({ handle: {} })).handle).toBe("10");
 	});
 
-	it("ignores categories that came as bare ids", () => {
+	it("ignora categorias que vieram só como id", () => {
 		expect(adaptProduct(nsProduct({ categories: [3, 4] })).categories).toEqual(
 			[],
 		);
 	});
 
-	it("survives a product without variants or images", () => {
+	it("aguenta um produto sem variações e sem fotos", () => {
 		const p = adaptProduct(nsProduct({ variants: [], images: [] }));
 		expect(p).toMatchObject({
 			variants: [],
@@ -279,7 +279,7 @@ describe("adaptProduct (real store)", () => {
 	});
 });
 
-describe("mock catalog", () => {
+describe("catálogo mock", () => {
 	const catalog: MockCatalog = {
 		provisional: true,
 		categories: [{ id: "clothing", name: { pt: "Vestuário", ja: "衣類" } }],
@@ -309,12 +309,12 @@ describe("mock catalog", () => {
 	};
 	const [hoodie, cd] = adaptMockCatalog(catalog);
 
-	it("flags the products as provisional", () => {
+	it("marca os produtos como provisórios", () => {
 		expect(hoodie.provisional).toBe(true);
 		expect(cd.provisional).toBe(true);
 	});
 
-	it("gives each variant an id that cannot be mistaken for a Nuvemshop one", () => {
+	it("dá a cada variação um id que não se confunde com um da Nuvemshop", () => {
 		expect(hoodie.variants.map((v) => v.id)).toEqual([
 			"moletom:P",
 			"moletom:GG",
@@ -322,7 +322,7 @@ describe("mock catalog", () => {
 		expect(cd.variants.map((v) => v.id)).toEqual(["cd"]);
 	});
 
-	it("carries variations and stock above 1", () => {
+	it("leva variações e estoque acima de 1", () => {
 		expect(hoodie.options).toEqual([
 			{
 				name: { pt: "Tamanho", ja: "サイズ" },
@@ -340,20 +340,20 @@ describe("mock catalog", () => {
 		expect(hoodie.totalStock).toBe(3);
 	});
 
-	it("treats a product without variants as one unlimited variant", () => {
+	it("trata um produto sem variações como uma variação ilimitada", () => {
 		expect(cd.variants).toHaveLength(1);
 		expect(cd.variants[0]).toMatchObject({ stock: null, available: true });
 		expect(cd.totalStock).toBeNull();
 	});
 
-	it("resolves the category and drops an unknown one", () => {
+	it("resolve a categoria e descarta uma desconhecida", () => {
 		expect(hoodie.categories).toEqual([
 			{ id: "clothing", name: { pt: "Vestuário", ja: "衣類" } },
 		]);
 		expect(cd.categories).toEqual([]);
 	});
 
-	it("lists the categories in use, once each", () => {
+	it("lista as categorias em uso, uma vez cada", () => {
 		expect(catalogCategories([hoodie, cd, hoodie]).map((c) => c.id)).toEqual([
 			"clothing",
 		]);

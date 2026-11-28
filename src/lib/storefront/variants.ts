@@ -1,8 +1,7 @@
 /**
- * Variant selection: the customer picks one value per option (size,
- * colour...) and that combination resolves to a variant. A selection is the
- * list of chosen value keys, one per product option, with null for an option
- * still to choose.
+ * Escolha de variação: o cliente escolhe um valor por opção (tamanho, cor...)
+ * e a combinação resolve para uma variação. Uma seleção é a lista das chaves
+ * escolhidas, uma por opção do produto, com null na opção ainda sem escolha.
  */
 import type { UIProduct, UIVariant } from "./catalogAdapter";
 
@@ -14,7 +13,7 @@ function matches(variant: UIVariant, selection: Selection): boolean {
 	);
 }
 
-/** The variant of a complete selection; null while an option is missing. */
+/** A variação de uma seleção completa; null enquanto faltar alguma opção. */
 export function findVariant(
 	product: UIProduct,
 	selection: Selection,
@@ -26,8 +25,8 @@ export function findVariant(
 }
 
 /**
- * Whether choosing `key` for the option at `optionIndex` can still lead to a
- * variant that can be bought, given what is chosen for the other options.
+ * Se escolher `key` na opção `optionIndex` ainda leva a uma variação que pode
+ * ser comprada, dado o que está escolhido nas outras opções.
  */
 export function isValueAvailable(
 	product: UIProduct,
@@ -41,7 +40,7 @@ export function isValueAvailable(
 	return product.variants.some((v) => v.available && matches(v, candidate));
 }
 
-/** Starting selection: the first variant that can be bought, if any. */
+/** Seleção inicial: a primeira variação que pode ser comprada, se houver. */
 export function defaultSelection(product: UIProduct): Selection {
 	const variant =
 		product.variants.find((v) => v.available) ?? product.variants[0];

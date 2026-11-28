@@ -9,27 +9,23 @@ import { jsonResponse, stubFetch, TEST_CREDS } from "./testing";
 
 beforeEach(() => {
 	vi.useFakeTimers();
-	vi.stubEnv("NUVEMSHOP_REGION", "br");
-	vi.stubEnv("NUVEMSHOP_APP_NAME", "Kodon Loja");
-	vi.stubEnv("NUVEMSHOP_CONTACT_EMAIL", "loja@example.com");
 });
 
 afterEach(() => {
 	vi.useRealTimers();
 	vi.unstubAllGlobals();
-	vi.unstubAllEnvs();
 });
 
-/** Runs a request to the end while the fake clock skips the backoff waits. */
+/** Leva a requisição até o fim enquanto o relógio falso pula as esperas. */
 async function settle<T>(promise: Promise<T>): Promise<T> {
-	// Handled from the start: it may reject while the timers are still running.
+	// Tratada desde já: ela pode rejeitar com os timers ainda rodando.
 	promise.catch(() => {});
 	await vi.runAllTimersAsync();
 	return promise;
 }
 
 describe("nsRequest", () => {
-	it("sends the mandatory headers and the query to the versioned store URL", async () => {
+	it("envia os cabeçalhos obrigatórios e a query para a URL versionada da loja", async () => {
 		const { requests } = stubFetch(jsonResponse([{ id: 1 }]));
 
 		const result = await nsRequest(TEST_CREDS, "/products", {
@@ -44,12 +40,12 @@ describe("nsRequest", () => {
 		);
 		expect(requests[0].headers).toEqual({
 			Authentication: "bearer test-token",
-			"User-Agent": "Kodon Loja (loja@example.com)",
+			"User-Agent": "Kodon Taiko (https://kodon.test)",
 			Accept: "application/json",
 		});
 	});
 
-	it("sends a JSON body with its content type", async () => {
+	it("envia o corpo em JSON com o tipo de conteúdo", async () => {
 		const { requests } = stubFetch(jsonResponse({ id: 9 }, { status: 201 }));
 
 		await nsRequest(TEST_CREDS, "/webhooks", {
@@ -63,7 +59,7 @@ describe("nsRequest", () => {
 		);
 	});
 
-	it("reads the pagination headers", async () => {
+	it("lê os cabeçalhos de paginação", async () => {
 		stubFetch(
 			jsonResponse([], {
 				headers: {
@@ -79,7 +75,7 @@ describe("nsRequest", () => {
 		expect(result.hasNextPage).toBe(true);
 	});
 
-	it("waits what the rate limit asks and repeats after a 429", async () => {
+	it("espera o que o limite de requisições pede e repete depois de um 429", async () => {
 		const { requests } = stubFetch(
 			jsonResponse(
 				{},
@@ -100,7 +96,7 @@ describe("nsRequest", () => {
 		expect(requests).toHaveLength(2);
 	});
 
-	it("repeats a read after a server error or a network failure", async () => {
+	it("repete uma leitura depois de erro do servidor ou falha de rede", async () => {
 		const { requests } = stubFetch(
 			jsonResponse({}, { status: 503 }),
 			new TypeError("fetch failed"),
@@ -113,7 +109,7 @@ describe("nsRequest", () => {
 		expect(requests).toHaveLength(3);
 	});
 
-	it("never repeats a write after a server error: it may have been applied", async () => {
+	it("nunca repete uma escrita depois de erro do servidor: ela pode ter sido aplicada", async () => {
 		const { requests } = stubFetch(jsonResponse({}, { status: 500 }));
 
 		await expect(
@@ -124,7 +120,7 @@ describe("nsRequest", () => {
 		expect(requests).toHaveLength(1);
 	});
 
-	it("never repeats a write after a network failure", async () => {
+	it("nunca repete uma escrita depois de falha de rede", async () => {
 		const { requests } = stubFetch(new TypeError("fetch failed"));
 
 		await expect(
@@ -135,7 +131,7 @@ describe("nsRequest", () => {
 		expect(requests).toHaveLength(1);
 	});
 
-	it("gives up after the retries and reports status and body", async () => {
+	it("desiste depois das repetições e informa status e corpo", async () => {
 		const { requests } = stubFetch(
 			...Array.from({ length: MAX_RETRIES + 1 }, () =>
 				jsonResponse({ description: "Too Many Requests" }, { status: 429 }),
@@ -152,7 +148,7 @@ describe("nsRequest", () => {
 		expect(requests).toHaveLength(MAX_RETRIES + 1);
 	});
 
-	it("does not repeat a client error", async () => {
+	it("não repete um erro do cliente", async () => {
 		const { requests } = stubFetch(
 			jsonResponse({ code: 403, message: "Forbidden" }, { status: 403 }),
 		);
@@ -163,7 +159,7 @@ describe("nsRequest", () => {
 		expect(requests).toHaveLength(1);
 	});
 
-	it("keeps the access token out of the error", async () => {
+	it("mantém o token da loja fora do erro", async () => {
 		stubFetch(jsonResponse({ message: "Unauthorized" }, { status: 401 }));
 
 		const error = await nsRequest(TEST_CREDS, "/products").catch(
@@ -174,7 +170,7 @@ describe("nsRequest", () => {
 		expect(String(error)).not.toContain("test-token");
 	});
 
-	it("bounds each attempt with a timeout", async () => {
+	it("limita cada tentativa com um tempo máximo", async () => {
 		const { fetchMock } = stubFetch(jsonResponse({}));
 
 		await nsRequest(TEST_CREDS, "/products");
@@ -184,7 +180,7 @@ describe("nsRequest", () => {
 });
 
 describe("nsRequestList", () => {
-	it("treats the 'Last page is 0' 404 as an empty list", async () => {
+	it("trata o 404 'Last page is 0' como lista vazia", async () => {
 		stubFetch(
 			jsonResponse(
 				{ code: 404, message: "Not Found", description: "Last page is 0" },
@@ -197,7 +193,7 @@ describe("nsRequestList", () => {
 		expect(result).toEqual({ data: [], totalCount: 0, hasNextPage: false });
 	});
 
-	it("still fails on any other 404", async () => {
+	it("continua falhando em qualquer outro 404", async () => {
 		stubFetch(
 			jsonResponse({ code: 404, message: "Not Found" }, { status: 404 }),
 		);

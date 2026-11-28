@@ -9,7 +9,7 @@ afterEach(() => {
 const NEXT = { link: '<https://api.example/products?page=2>; rel="next"' };
 
 describe("listAllProducts", () => {
-	it("asks for published products in the largest page", async () => {
+	it("pede os produtos publicados na maior página", async () => {
 		const { requests } = stubFetch(jsonResponse([{ id: 1 }]));
 
 		await listAllProducts(TEST_CREDS);
@@ -21,7 +21,7 @@ describe("listAllProducts", () => {
 		});
 	});
 
-	it("follows the pagination until there is no next page", async () => {
+	it("segue a paginação até não haver próxima página", async () => {
 		const { requests } = stubFetch(
 			jsonResponse([{ id: 1 }, { id: 2 }], { headers: NEXT }),
 			jsonResponse([{ id: 3 }], { headers: NEXT }),
@@ -38,7 +38,7 @@ describe("listAllProducts", () => {
 		]);
 	});
 
-	it("returns an empty catalog for a store without products", async () => {
+	it("devolve um catálogo vazio para uma loja sem produtos", async () => {
 		stubFetch(
 			jsonResponse(
 				{ code: 404, description: "Last page is 0" },
@@ -51,14 +51,14 @@ describe("listAllProducts", () => {
 });
 
 describe("getProduct", () => {
-	it("reads one product by id", async () => {
+	it("lê um produto pelo id", async () => {
 		const { requests } = stubFetch(jsonResponse({ id: 55 }));
 
 		expect(await getProduct(TEST_CREDS, 55)).toEqual({ id: 55 });
 		expect(requests[0].url.pathname).toBe("/2025-03/123/products/55");
 	});
 
-	it("is null for a product removed from the store", async () => {
+	it("é null para um produto removido da loja", async () => {
 		stubFetch(
 			jsonResponse({ code: 404, message: "Not Found" }, { status: 404 }),
 		);
@@ -66,7 +66,7 @@ describe("getProduct", () => {
 		expect(await getProduct(TEST_CREDS, 55)).toBeNull();
 	});
 
-	it("fails on other errors instead of reporting the product as missing", async () => {
+	it("falha nos outros erros em vez de dar o produto como inexistente", async () => {
 		stubFetch(jsonResponse({ message: "Unauthorized" }, { status: 401 }));
 
 		await expect(getProduct(TEST_CREDS, 55)).rejects.toMatchObject({

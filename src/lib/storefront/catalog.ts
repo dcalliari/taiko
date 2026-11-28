@@ -1,15 +1,14 @@
 /**
- * Source of the catalog: the Nuvemshop store when the credentials are set, or
- * the mock catalog (src/data/store-mock.json, placeholder products flagged as
- * provisional) in MOCK mode. Server only in real mode, since it uses the
- * access token; what it returns is already safe to hand to the browser.
+ * Origem do catálogo: a loja Nuvemshop quando há credenciais, ou o catálogo
+ * provisório (src/data/store-mock.json, produtos fictícios sinalizados como
+ * provisórios) no modo MOCK. No modo real roda só no servidor, porque usa o
+ * token da loja; o que devolve já pode ir para o navegador.
  *
- * No caching here: the caller wraps `loadCatalog` in the cache of its runtime
- * and drops it when a webhook reports a change.
+ * Sem cache aqui: quem serve as páginas usa `getCatalog`, de ./cachedCatalog.
  */
-import mockData from "../../data/store-mock.json";
-import type { NuvemshopCreds } from "../nuvemshop/config";
-import { listAllProducts } from "../nuvemshop/products";
+import mockData from "@/data/store-mock.json";
+import type { NuvemshopCreds } from "@/lib/nuvemshop/config";
+import { listAllProducts } from "@/lib/nuvemshop/products";
 import {
 	adaptMockCatalog,
 	adaptProduct,
@@ -23,7 +22,7 @@ export const MOCK_PRODUCTS: UIProduct[] = adaptMockCatalog(
 
 export interface Catalog {
 	products: UIProduct[];
-	/** The products are the mock catalog, not a real store. */
+	/** Os produtos são o catálogo provisório, não uma loja real. */
 	mock: boolean;
 }
 

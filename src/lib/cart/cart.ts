@@ -1,21 +1,21 @@
 /**
- * Cart state: lines, the actions that change them and the totals. Pure, with
- * no React and no storage, so the rules are testable on their own.
+ * Estado do carrinho: as linhas, as ações que as alteram e os totais. Puro,
+ * sem React e sem armazenamento, para as regras serem testáveis sozinhas.
  *
- * A line is one variant. It keeps a snapshot of what the customer saw (name,
- * option labels, price, image) and the stock known at that moment, which caps
- * the quantity. The snapshot is refreshed from the catalog with `sync`; the
- * amount actually charged is always computed by Nuvemshop at checkout.
+ * Uma linha é uma variação. Ela guarda um retrato do que o cliente viu (nome,
+ * opções, preço, foto) e o estoque conhecido naquele momento, que limita a
+ * quantidade. O retrato é renovado a partir do catálogo com `sync`; o valor de
+ * fato cobrado é sempre calculado pela Nuvemshop no checkout.
  */
 import type {
 	LocalizedText,
 	UIProduct,
 	UIVariant,
-} from "../storefront/catalogAdapter";
+} from "@/lib/storefront/catalogAdapter";
 
-/** Quantity cap of a line whose variant has unlimited stock. */
+/** Teto de quantidade de uma linha cuja variação tem estoque ilimitado. */
 export const MAX_LINE_QTY = 99;
-/** Cap on distinct variants in one cart. */
+/** Teto de variações diferentes em um carrinho. */
 export const MAX_CART_LINES = 30;
 
 export interface CartLine {
@@ -23,20 +23,20 @@ export interface CartLine {
 	variantId: string;
 	handle: string;
 	name: LocalizedText;
-	/** Labels of the chosen option values, in option order. */
+	/** Rótulos dos valores escolhidos, na ordem das opções. */
 	options: LocalizedText[];
 	priceCents: number;
 	image: string | null;
-	/** Stock of the variant when the line was last refreshed; null = unlimited. */
+	/** Estoque da variação na última atualização da linha; null = ilimitado. */
 	stock: number | null;
 	qty: number;
 }
 
-/** What is left of a variant that cannot be delivered in the wanted amount. */
+/** O que sobrou de uma variação que não pode ser entregue na quantidade pedida. */
 export interface Shortage {
 	productId: string;
 	variantId: string;
-	/** 0 = the variant is gone. */
+	/** 0 = a variação acabou. */
 	availableQty: number;
 }
 
@@ -46,7 +46,15 @@ export type CartAction =
 	| { type: "remove"; variantId: string }
 	| { type: "clear" }
 	| { type: "applyShortages"; shortages: Shortage[] }
-	| { type: "sync"; products: UIProduct[] };
+	| {
+			type: "sync";
+			products: UIProduct[];
+			/**
+			 * `products` é o catálogo inteiro: linha de produto que não está nele
+			 * sai do carrinho. Com false, só as linhas desses produtos são tocadas.
+			 */
+			complete: boolean;
+	  };
 
 function maxQty(stock: number | null): number {
 	return Math.min(stock ?? MAX_LINE_QTY, MAX_LINE_QTY);
@@ -56,7 +64,7 @@ function clampQty(qty: number, stock: number | null): number {
 	return Math.max(0, Math.min(Math.trunc(qty), maxQty(stock)));
 }
 
-/** The cart line of a variant, as the product page adds it. */
+/** A linha de carrinho de uma variação, como a página do produto adiciona. */
 export function lineFromVariant(
 	product: UIProduct,
 	variant: UIVariant,
@@ -77,7 +85,7 @@ function sameLine(a: CartLine, b: CartLine): boolean {
 	return JSON.stringify(a) === JSON.stringify(b);
 }
 
-/** Applies `update` to every line; 0 quantity drops the line. */
+/** Aplica `update` a cada linha; quantidade 0 tira a linha. */
 function mapLines(
 	state: CartLine[],
 	update: (line: CartLine) => CartLine,
@@ -95,7 +103,7 @@ function mapLines(
 			next.push(updated);
 		}
 	}
-	// The same array when nothing changed: subscribers compare by reference.
+	// O mesmo array quando nada mudou: quem assina compara por referência.
 	return changed ? next : state;
 }
 
@@ -139,15 +147,13 @@ export function cartReducer(state: CartLine[], action: CartAction): CartLine[] {
 			});
 		}
 		case "sync": {
-			const variants = new Map(
-				action.products.flatMap((p) =>
-					p.variants.map((v) => [v.id, { product: p, variant: v }] as const),
-				),
-			);
+			const products = new Map(action.products.map((p) => [p.id, p]));
 			return mapLines(state, (l) => {
-				const found = variants.get(l.variantId);
-				if (!found?.variant.available) return { ...l, qty: 0 };
-				const fresh = lineFromVariant(found.product, found.variant);
+				const product = products.get(l.productId);
+				if (!product) return action.complete ? { ...l, qty: 0 } : l;
+				const variant = product.variants.find((v) => v.id === l.variantId);
+				if (!variant?.available) return { ...l, qty: 0 };
+				const fresh = lineFromVariant(product, variant);
 				return { ...fresh, qty: clampQty(l.qty, fresh.stock) };
 			});
 		}
@@ -157,7 +163,7 @@ export function cartReducer(state: CartLine[], action: CartAction): CartLine[] {
 }
 
 export interface CartTotals {
-	/** Number of units, over all lines. */
+	/** Número de unidades, somando todas as linhas. */
 	count: number;
 	subtotalCents: number;
 }
@@ -218,8 +224,9 @@ function parseLine(raw: unknown): CartLine | null {
 }
 
 /**
- * Lines read back from storage, which is outside our control (old format,
- * edited by hand, another tab): whatever is not a valid line is dropped.
+ * Linhas lidas de volta do armazenamento, que está fora do nosso controle
+ * (formato antigo, editado à mão, outra aba): o que não for uma linha válida
+ * é descartado.
  */
 export function parseCart(raw: unknown): CartLine[] {
 	if (!Array.isArray(raw)) return [];

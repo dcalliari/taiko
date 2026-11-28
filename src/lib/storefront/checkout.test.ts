@@ -1,12 +1,12 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { MAX_CART_LINES, MAX_LINE_QTY } from "../cart/cart";
+import { MAX_CART_LINES, MAX_LINE_QTY } from "@/lib/cart/cart";
 import {
 	jsonResponse,
 	type RecordedRequest,
 	stubFetch,
 	TEST_CREDS,
-} from "../nuvemshop/testing";
-import type { NSProduct, NSVariant } from "../nuvemshop/types";
+} from "@/lib/nuvemshop/testing";
+import type { NSProduct, NSVariant } from "@/lib/nuvemshop/types";
 import { MOCK_PRODUCTS } from "./catalog";
 import {
 	type CheckoutRequest,
@@ -60,7 +60,7 @@ function product(
 describe("parseCheckoutRequest", () => {
 	const line = { productId: "10", variantId: "501", qty: 2 };
 
-	it("accepts lines and contact, trimming the text", () => {
+	it("aceita linhas e contato, aparando o texto", () => {
 		const parsed = parseCheckoutRequest({
 			lines: [line],
 			contact: {
@@ -80,7 +80,7 @@ describe("parseCheckoutRequest", () => {
 		});
 	});
 
-	it("keeps only what the server needs from each line", () => {
+	it("guarda de cada linha só o que o servidor precisa", () => {
 		const parsed = parseCheckoutRequest({
 			lines: [{ ...line, priceCents: 1, name: { pt: "Barato" } }],
 			contact: CONTACT,
@@ -89,7 +89,7 @@ describe("parseCheckoutRequest", () => {
 		expect(parsed.ok && parsed.request.lines).toEqual([line]);
 	});
 
-	it("merges lines of the same variant", () => {
+	it("soma linhas da mesma variação", () => {
 		const parsed = parseCheckoutRequest({
 			lines: [line, { ...line, qty: 3 }],
 			contact: CONTACT,
@@ -98,7 +98,7 @@ describe("parseCheckoutRequest", () => {
 		expect(parsed.ok && parsed.request.lines).toEqual([{ ...line, qty: 5 }]);
 	});
 
-	it("treats an empty phone as no phone", () => {
+	it("trata telefone vazio como sem telefone", () => {
 		const parsed = parseCheckoutRequest({
 			lines: [line],
 			contact: { ...CONTACT, phone: "" },
@@ -166,13 +166,13 @@ describe("parseCheckoutRequest", () => {
 			"invalid_contact",
 			{ lines: [line], contact: { ...CONTACT, phone: 91999 } },
 		],
-	])("answers %s", (error, body) => {
+	])("responde %s", (error, body) => {
 		expect(parseCheckoutRequest(body)).toEqual({ ok: false, error });
 	});
 });
 
-describe("findShortages (live stock)", () => {
-	it("is empty when every line can be delivered", async () => {
+describe("findShortages (estoque ao vivo)", () => {
+	it("é vazio quando todas as linhas podem ser entregues", async () => {
 		const { requests } = stubFetch(
 			jsonResponse(product(10, [variant(501, { stock: 2 }), variant(502)])),
 		);
@@ -183,12 +183,12 @@ describe("findShortages (live stock)", () => {
 		]);
 
 		expect(shortages).toEqual([]);
-		// Two variants of one product cost a single request.
+		// Duas variações de um produto custam uma única requisição.
 		expect(requests).toHaveLength(1);
 		expect(requests[0].url.pathname).toBe("/2025-03/123/products/10");
 	});
 
-	it("reports how many are left when there is less stock than asked", async () => {
+	it("informa quantas sobraram quando há menos estoque que o pedido", async () => {
 		stubFetch(jsonResponse(product(10, [variant(501, { stock: 1 })])));
 
 		expect(
@@ -198,7 +198,7 @@ describe("findShortages (live stock)", () => {
 		).toEqual([{ productId: "10", variantId: "501", availableQty: 1 }]);
 	});
 
-	it("never runs short of a variant with unlimited stock", async () => {
+	it("nunca falta uma variação com estoque ilimitado", async () => {
 		stubFetch(
 			jsonResponse(
 				product(10, [variant(501, { stock: null, stock_management: false })]),
@@ -214,26 +214,20 @@ describe("findShortages (live stock)", () => {
 
 	it.each([
 		[
-			"a sold out variant",
+			"variação esgotada",
 			jsonResponse(product(10, [variant(501, { stock: 0 })])),
 		],
+		["variação removida do produto", jsonResponse(product(10, [variant(999)]))],
 		[
-			"a variant removed from the product",
-			jsonResponse(product(10, [variant(999)])),
-		],
-		[
-			"a variant without price",
+			"variação sem preço",
 			jsonResponse(product(10, [variant(501, { price: null })])),
 		],
+		["produto despublicado", jsonResponse(product(10, [variant(501)], false))],
 		[
-			"an unpublished product",
-			jsonResponse(product(10, [variant(501)], false)),
-		],
-		[
-			"a product removed from the store",
+			"produto removido da loja",
 			jsonResponse({ code: 404, message: "Not Found" }, { status: 404 }),
 		],
-	])("reports %s as gone", async (_, response) => {
+	])("dá como esgotada a linha de %s", async (_, response) => {
 		stubFetch(response);
 
 		expect(
@@ -243,7 +237,7 @@ describe("findShortages (live stock)", () => {
 		).toEqual([{ productId: "10", variantId: "501", availableQty: 0 }]);
 	});
 
-	it("reports a mock line left in the cart as gone, without asking the API", async () => {
+	it("dá como esgotada uma linha do mock esquecida no carrinho, sem consultar a API", async () => {
 		const { requests } = stubFetch();
 
 		expect(
@@ -256,7 +250,7 @@ describe("findShortages (live stock)", () => {
 		expect(requests).toHaveLength(0);
 	});
 
-	it("fails, instead of emptying the cart, when the API is down", async () => {
+	it("falha, em vez de esvaziar o carrinho, quando a API está fora", async () => {
 		stubFetch(jsonResponse({ message: "Unauthorized" }, { status: 401 }));
 
 		await expect(
@@ -276,7 +270,7 @@ describe("startCheckout", () => {
 		contact: CONTACT,
 	};
 
-	/** Answers the read of product 10 or 20, whichever is asked. */
+	/** Responde a leitura do produto 10 ou do 20, o que for pedido. */
 	const productRead = (stockOf501: number) => (r: RecordedRequest) =>
 		jsonResponse(
 			r.url.pathname.endsWith("/products/10")
@@ -284,7 +278,7 @@ describe("startCheckout", () => {
 				: product(20, [variant(601)]),
 		);
 
-	it("checks the stock live, creates the draft order and redirects", async () => {
+	it("confere o estoque ao vivo, cria o draft order e redireciona", async () => {
 		const { requests } = stubFetch(
 			productRead(5),
 			productRead(5),
@@ -311,7 +305,7 @@ describe("startCheckout", () => {
 		});
 	});
 
-	it("creates no order when a line cannot be delivered", async () => {
+	it("não cria pedido quando uma linha não pode ser entregue", async () => {
 		const { requests } = stubFetch(productRead(1), productRead(1));
 
 		const outcome = await startCheckout(request, TEST_CREDS);
@@ -323,16 +317,17 @@ describe("startCheckout", () => {
 		expect(requests.every((r) => r.method === "GET")).toBe(true);
 	});
 
-	describe("MOCK mode", () => {
+	describe("modo MOCK", () => {
 		const inStock = MOCK_PRODUCTS.flatMap((p) =>
 			p.variants.map((v) => ({ p, v })),
 		).find(({ v }) => v.stock !== null && v.stock > 0);
 		const soldOut = MOCK_PRODUCTS.flatMap((p) =>
 			p.variants.map((v) => ({ p, v })),
 		).find(({ v }) => v.stock === 0);
-		if (!inStock || !soldOut) throw new Error("mock catalog lost its fixtures");
+		if (!inStock || !soldOut)
+			throw new Error("o catálogo mock perdeu os casos que os testes usam");
 
-		it("ends in a preview, without calling Nuvemshop", async () => {
+		it("termina em uma prévia, sem chamar a Nuvemshop", async () => {
 			const { requests } = stubFetch();
 
 			const outcome = await startCheckout(
@@ -347,7 +342,7 @@ describe("startCheckout", () => {
 			expect(requests).toHaveLength(0);
 		});
 
-		it("applies the stock of the mock catalog, like the real flow", async () => {
+		it("aplica o estoque do catálogo mock, como no fluxo real", async () => {
 			const outcome = await startCheckout(
 				{
 					lines: [

@@ -1,19 +1,19 @@
 /**
- * Nuvemshop HTTP client.
- * - Sends the mandatory headers (Authentication, User-Agent, Content-Type).
- * - Honours the rate limit (leaky bucket: 40 requests, leaks 2/s) by backing
- *   off on 429 using the x-rate-limit-reset header.
- * - Bounds every attempt with a timeout so a stalled upstream cannot hang the
- *   caller.
- * Server only: this is what keeps the access token out of the browser.
+ * Cliente HTTP da Nuvemshop.
+ * - Envia os cabeçalhos obrigatórios (Authentication, User-Agent, Content-Type).
+ * - Respeita o limite de requisições (balde de 40, vaza 2 por segundo): no 429
+ *   espera o que o cabeçalho x-rate-limit-reset pede antes de repetir.
+ * - Limita cada tentativa com um tempo máximo, para a API parada não segurar
+ *   quem chamou.
+ * Só no servidor: é o que mantém o token da loja fora do navegador.
  */
 import { apiBase, type NuvemshopCreds, userAgent } from "./config";
 
 export interface ApiResult<T> {
 	data: T;
-	/** Total number of items (x-total-count header) on paginated lists. */
+	/** Total de itens (cabeçalho x-total-count) nas listas paginadas. */
 	totalCount: number | null;
-	/** The Link header announces a next page. */
+	/** O cabeçalho Link anuncia uma próxima página. */
 	hasNextPage: boolean;
 }
 
@@ -22,14 +22,14 @@ export class NuvemshopError extends Error {
 	readonly body: string;
 
 	constructor(status: number, body: string) {
-		super(`Nuvemshop API responded ${status}`);
+		super(`A API da Nuvemshop respondeu ${status}`);
 		this.name = "NuvemshopError";
 		this.status = status;
 		this.body = body;
 	}
 }
 
-/** A 404 saying "Last page is 0" is how the API reports an empty list. */
+/** Um 404 dizendo "Last page is 0" é como a API informa uma lista vazia. */
 export function isEmptyListResponse(e: unknown): boolean {
 	return (
 		e instanceof NuvemshopError &&
@@ -85,9 +85,9 @@ export async function nsRequest<T>(
 		headers["Content-Type"] = "application/json; charset=utf-8";
 	}
 
-	// A write may have been applied even when its answer is lost or is a 5xx,
-	// so only reads are repeated after those. A 429 was never processed and is
-	// safe to repeat for any method.
+	// Uma escrita pode ter sido aplicada mesmo quando a resposta se perde ou
+	// vem 5xx, então só leituras são repetidas nesses casos. Um 429 nunca foi
+	// processado e pode ser repetido em qualquer método.
 	const idempotent = method === "GET";
 
 	for (let attempt = 0; ; attempt++) {
@@ -128,7 +128,7 @@ export async function nsRequest<T>(
 	}
 }
 
-/** GET of a list: the "Last page is 0" 404 becomes an empty page. */
+/** GET de uma lista: o 404 "Last page is 0" vira uma página vazia. */
 export async function nsRequestList<T>(
 	creds: NuvemshopCreds,
 	path: string,

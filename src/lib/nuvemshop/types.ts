@@ -1,7 +1,7 @@
 /**
- * Nuvemshop API types (subset used by the storefront).
- * Multilingual fields are always an object keyed by the store languages.
- * Ref: https://tiendanube.github.io/api-documentation/resources/product
+ * Tipos da API Nuvemshop (o subconjunto que a loja usa).
+ * Campos multilíngues vêm sempre como objeto, com uma chave por idioma da loja.
+ * Ref.: https://tiendanube.github.io/api-documentation/resources/product
  */
 
 export type LangText = Partial<Record<string, string>>;
@@ -10,7 +10,7 @@ export interface NSImage {
 	id: number;
 	src: string;
 	position: number;
-	/** The API has answered with a string, an array and a language object here. */
+	/** A API já respondeu aqui com string, com array e com objeto de idiomas. */
 	alt?: string | string[] | LangText | null;
 }
 
@@ -18,15 +18,15 @@ export interface NSVariant {
 	id: number;
 	product_id: number;
 	image_id?: number | null;
-	/** Decimal string. null means "contact the store": not purchasable. */
+	/** Decimal em string. null é "consulte a loja": não dá para comprar. */
 	price: string | null;
 	promotional_price: string | null;
-	/** false = the store does not track stock for this variant (unlimited). */
+	/** false = a loja não controla o estoque desta variação (ilimitado). */
 	stock_management?: boolean;
-	/** null = unlimited. */
+	/** null = ilimitado. */
 	stock: number | string | null;
 	sku: string | null;
-	/** One value per product attribute, in the same order. */
+	/** Um valor por atributo do produto, na mesma ordem. */
 	values: LangText[];
 }
 
@@ -41,11 +41,11 @@ export interface NSProduct {
 	/** HTML. */
 	description: LangText;
 	handle: LangText;
-	/** Attribute names, e.g. [{ pt: "Tamanho" }]. At most 3. */
+	/** Nomes dos atributos, ex.: [{ pt: "Tamanho" }]. No máximo 3. */
 	attributes: LangText[];
 	variants: NSVariant[];
 	images: NSImage[];
-	/** Full objects on read; the property table of the docs says ids. */
+	/** Objetos completos na leitura; a tabela da documentação fala em ids. */
 	categories: (NSProductCategory | number)[];
 	published: boolean;
 }
@@ -56,14 +56,14 @@ export interface NSWebhook {
 	url: string;
 }
 
-/** Response of POST /draft_orders (subset). */
+/** Resposta de POST /draft_orders (subconjunto). */
 export interface NSDraftOrder {
 	id: number;
 	checkout_url?: string | null;
 	abandoned_checkout_url?: string | null;
 }
 
-/** Filters of GET /products used by the storefront. */
+/** Filtros de GET /products usados pela loja. */
 export interface ProductQuery {
 	page?: number;
 	per_page?: number;

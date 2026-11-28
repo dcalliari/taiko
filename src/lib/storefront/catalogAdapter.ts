@@ -1,18 +1,19 @@
 /**
- * UI shape of the catalog (what the components consume) and the adapters that
- * produce it: from a Nuvemshop NSProduct (real store) or from a product of the
- * mock JSON (MOCK mode). Pure functions, no I/O.
+ * Formato do catálogo para a interface (o que os componentes consomem) e os
+ * adaptadores que o produzem: a partir de um NSProduct da Nuvemshop (loja
+ * real) ou de um produto do JSON provisório (modo MOCK). Funções puras, sem
+ * E/S.
  *
- * Text stays multilingual up to the UI, which picks the language with
- * `localize`: the site is pt/ja while a Nuvemshop store answers in the
- * languages enabled in its admin (pt, es, en).
+ * O texto segue multilíngue até a interface, que escolhe o idioma com
+ * `localize`: o site é pt/ja e uma loja Nuvemshop responde nos idiomas
+ * habilitados no admin dela (pt, es, en).
  */
 import type {
 	LangText,
 	NSImage,
 	NSProduct,
 	NSVariant,
-} from "../nuvemshop/types";
+} from "@/lib/nuvemshop/types";
 
 export type LocalizedText = LangText;
 
@@ -27,31 +28,31 @@ export interface UIImage {
 }
 
 export interface UIOptionValue {
-	/** Identity of the value inside its option, used to match variants. */
+	/** Identidade do valor dentro da opção, usada para casar variações. */
 	key: string;
 	label: LocalizedText;
 }
 
-/** A product attribute (size, colour...) and the values its variants take. */
+/** Um atributo do produto (tamanho, cor...) e os valores que as variações assumem. */
 export interface UIOption {
 	name: LocalizedText;
 	values: UIOptionValue[];
 }
 
 export interface UIVariant {
-	/** Nuvemshop variant id as a string; a made-up id in MOCK mode. */
+	/** Id da variação na Nuvemshop, como string; um id inventado no modo MOCK. */
 	id: string;
-	/** One value per product option, in the same order. */
+	/** Um valor por opção do produto, na mesma ordem. */
 	values: UIOptionValue[];
 	sku: string | null;
 	priceCents: number;
-	/** Regular price, crossed out, when the variant is on sale. */
+	/** Preço cheio, riscado, quando a variação está em promoção. */
 	compareAtCents: number | null;
-	/** null = unlimited. */
+	/** null = ilimitado. */
 	stock: number | null;
-	/** Has a price and stock: can go to the cart. */
+	/** Tem preço e estoque: pode ir para o carrinho. */
 	available: boolean;
-	/** Image of this variant, when the store links one. */
+	/** Foto própria da variação, quando a loja associa uma. */
 	image: string | null;
 }
 
@@ -59,27 +60,27 @@ export interface UIProduct {
 	id: string;
 	handle: string;
 	name: LocalizedText;
-	/** Plain text. */
+	/** Texto simples. */
 	description: LocalizedText;
 	categories: UICategory[];
 	images: UIImage[];
 	options: UIOption[];
 	variants: UIVariant[];
-	/** Lowest price among the variants that can be bought. */
+	/** Menor preço entre as variações que podem ser compradas. */
 	priceCents: number;
 	compareAtCents: number | null;
-	/** Variants have different prices: `priceCents` is a "from" price. */
+	/** As variações têm preços diferentes: `priceCents` é um "a partir de". */
 	priceVaries: boolean;
-	/** Sum of the variants' stock; null when any of them is unlimited. */
+	/** Soma do estoque das variações; null quando alguma é ilimitada. */
 	totalStock: number | null;
 	available: boolean;
-	/** Placeholder data (mock catalog): the UI flags it. */
+	/** Dado provisório (catálogo mock): a interface sinaliza. */
 	provisional: boolean;
 }
 
 const DEFAULT_LOCALE = "pt";
 
-/** Text in `locale`, falling back to its base language, pt, then anything. */
+/** Texto em `locale`, caindo para o idioma base dele, pt e depois qualquer um. */
 export function localize(
 	text: LocalizedText | null | undefined,
 	locale: string = DEFAULT_LOCALE,
@@ -94,7 +95,7 @@ export function localize(
 	);
 }
 
-/** Named entities the Nuvemshop editor writes (pt-BR and typographic). */
+/** Entidades nomeadas que o editor da Nuvemshop grava (pt-BR e tipográficas). */
 const NAMED_ENTITIES: Record<string, string> = {
 	amp: "&",
 	lt: "<",
@@ -151,12 +152,12 @@ const NAMED_ENTITIES: Record<string, string> = {
 	middot: "·",
 	bull: "•",
 	hellip: "…",
-	ndash: "\u2013",
-	mdash: "\u2014",
-	lsquo: "\u2018",
-	rsquo: "\u2019",
-	ldquo: "\u201C",
-	rdquo: "\u201D",
+	ndash: String.fromCodePoint(0x2013),
+	mdash: String.fromCodePoint(0x2014),
+	lsquo: String.fromCodePoint(0x2018),
+	rsquo: String.fromCodePoint(0x2019),
+	ldquo: String.fromCodePoint(0x201c),
+	rdquo: String.fromCodePoint(0x201d),
 	laquo: "«",
 	raquo: "»",
 	frac12: "½",
@@ -187,9 +188,9 @@ function decodeEntities(text: string): string {
 }
 
 /**
- * HTML from the API to text: block ends and <br> become line breaks, tags are
- * dropped and entities decoded (the editor stores accents as &atilde; etc.).
- * The result is rendered as text, never as markup.
+ * HTML da API para texto: fim de bloco e <br> viram quebra de linha, as tags
+ * caem e as entidades são decodificadas (o editor grava acentos como &atilde;
+ * etc.). O resultado é renderizado como texto, nunca como marcação.
  */
 export function htmlToText(html: string): string {
 	const text = html
@@ -212,13 +213,13 @@ function mapText(
 	return out;
 }
 
-/** Decimal string of the API ("89.90") to cents. */
+/** Decimal em string da API ("89.90") para centavos. */
 function toCents(value: string | null | undefined): number {
 	const amount = Number(value);
 	return Number.isFinite(amount) && amount > 0 ? Math.round(amount * 100) : 0;
 }
 
-/** Stock of a variant as the storefront counts it; null = unlimited. */
+/** Estoque de uma variação como a vitrine conta; null = ilimitado. */
 export function variantStock(
 	variant: Pick<NSVariant, "stock" | "stock_management">,
 ): number | null {
@@ -233,8 +234,9 @@ function optionValue(label: LocalizedText | undefined): UIOptionValue {
 }
 
 function imageAlt(alt: NSImage["alt"], fallback: LocalizedText): LocalizedText {
-	if (typeof alt === "string")
+	if (typeof alt === "string") {
 		return alt ? { [DEFAULT_LOCALE]: alt } : fallback;
+	}
 	if (Array.isArray(alt)) {
 		return alt[0] ? { [DEFAULT_LOCALE]: alt[0] } : fallback;
 	}
@@ -331,15 +333,15 @@ export function adaptProduct(product: NSProduct): UIProduct {
 }
 
 // ---------------------------------------------------------------------------
-// Mock catalog (src/data/store-mock.json)
+// Catálogo mock (src/data/store-mock.json)
 // ---------------------------------------------------------------------------
 
 export interface MockVariant {
-	/** One value per product option, in the same order. */
+	/** Um valor por opção do produto, na mesma ordem. */
 	values: string[];
-	/** Omitted = unlimited. */
+	/** Omitido = ilimitado. */
 	stock?: number | null;
-	/** Overrides the product price, in BRL. */
+	/** Substitui o preço do produto, em reais. */
 	price?: number;
 }
 
@@ -347,21 +349,21 @@ export interface MockProduct {
 	handle: string;
 	name: LocalizedText;
 	description: LocalizedText;
-	/** Id of an entry of `categories`. */
+	/** Id de uma entrada de `categories`. */
 	category: string;
-	/** Price in BRL. */
+	/** Preço em reais. */
 	price: number;
-	/** Regular price in BRL when `price` is a sale price. */
+	/** Preço cheio em reais quando `price` é promocional. */
 	compareAt?: number;
 	image: string;
-	/** Option names, e.g. [{ pt: "Tamanho" }]. Omitted = no variations. */
+	/** Nomes das opções, ex.: [{ pt: "Tamanho" }]. Omitido = sem variações. */
 	options?: LocalizedText[];
-	/** Omitted = a single variant with unlimited stock. */
+	/** Omitido = uma única variação, com estoque ilimitado. */
 	variants?: MockVariant[];
 }
 
 export interface MockCatalog {
-	/** Names, prices and photos are placeholders: the UI says so. */
+	/** Nomes, preços e fotos são provisórios: a interface avisa. */
 	provisional: boolean;
 	categories: UICategory[];
 	products: MockProduct[];
@@ -418,7 +420,7 @@ export function adaptMockCatalog(catalog: MockCatalog): UIProduct[] {
 	return catalog.products.map((p) => adaptMockProduct(p, catalog));
 }
 
-/** Categories present in a list of products, in order of first appearance. */
+/** Categorias presentes em uma lista de produtos, na ordem em que aparecem. */
 export function catalogCategories(products: UIProduct[]): UICategory[] {
 	const seen = new Map<string, UICategory>();
 	for (const product of products) {

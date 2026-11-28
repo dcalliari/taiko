@@ -12,8 +12,10 @@ const CONTACT = {
 	email: "aiko@example.com",
 };
 
+const ONE_ITEM = [{ variantId: 1, quantity: 1 }];
+
 describe("createDraftOrder", () => {
-	it("creates an unpaid draft with the variants and the contact", async () => {
+	it("cria um rascunho não pago com as variações e o contato", async () => {
 		const { requests } = stubFetch(
 			jsonResponse(
 				{ id: 77, checkout_url: "https://loja.example/checkout/v3/start/77" },
@@ -49,21 +51,17 @@ describe("createDraftOrder", () => {
 		});
 	});
 
-	it("leaves the phone out when there is none", async () => {
+	it("deixa o telefone de fora quando não há", async () => {
 		const { requests } = stubFetch(
 			jsonResponse({ id: 1, checkout_url: "https://loja.example/c" }),
 		);
 
-		await createDraftOrder(
-			TEST_CREDS,
-			[{ variantId: 1, quantity: 1 }],
-			CONTACT,
-		);
+		await createDraftOrder(TEST_CREDS, ONE_ITEM, CONTACT);
 
 		expect(requests[0].body).not.toHaveProperty("contact_phone");
 	});
 
-	it("falls back to the abandoned checkout URL", async () => {
+	it("recorre à URL de checkout abandonado", async () => {
 		stubFetch(
 			jsonResponse({
 				id: 1,
@@ -71,50 +69,42 @@ describe("createDraftOrder", () => {
 			}),
 		);
 
-		const draft = await createDraftOrder(
-			TEST_CREDS,
-			[{ variantId: 1, quantity: 1 }],
-			CONTACT,
-		);
+		const draft = await createDraftOrder(TEST_CREDS, ONE_ITEM, CONTACT);
 
 		expect(draft.checkoutUrl).toBe("https://loja.example/abandoned/1");
 	});
 
-	it("makes a URL without scheme absolute, so the browser leaves the site", async () => {
+	it("torna absoluta uma URL sem esquema, para o navegador sair do site", async () => {
 		stubFetch(jsonResponse({ id: 1, checkout_url: "loja.example/checkout/1" }));
 
-		const draft = await createDraftOrder(
-			TEST_CREDS,
-			[{ variantId: 1, quantity: 1 }],
-			CONTACT,
-		);
+		const draft = await createDraftOrder(TEST_CREDS, ONE_ITEM, CONTACT);
 
 		expect(draft.checkoutUrl).toBe("https://loja.example/checkout/1");
 	});
 
-	it("refuses a checkout URL that is not https", async () => {
+	it("recusa uma URL de checkout que não é https", async () => {
 		stubFetch(jsonResponse({ id: 1, checkout_url: "http://loja.example/c" }));
 
 		await expect(
-			createDraftOrder(TEST_CREDS, [{ variantId: 1, quantity: 1 }], CONTACT),
-		).rejects.toThrow("not https");
+			createDraftOrder(TEST_CREDS, ONE_ITEM, CONTACT),
+		).rejects.toThrow("não é https");
 	});
 
-	it("fails when the answer has no checkout URL", async () => {
+	it("falha quando a resposta não traz URL de checkout", async () => {
 		stubFetch(jsonResponse({ id: 1 }));
 
 		await expect(
-			createDraftOrder(TEST_CREDS, [{ variantId: 1, quantity: 1 }], CONTACT),
-		).rejects.toThrow("without a checkout URL");
+			createDraftOrder(TEST_CREDS, ONE_ITEM, CONTACT),
+		).rejects.toThrow("sem URL de checkout");
 	});
 
-	it("surfaces the 403 of a token without the draft orders scope", async () => {
+	it("deixa subir o 403 de um token sem o scope de draft orders", async () => {
 		stubFetch(
 			jsonResponse({ code: 403, message: "Forbidden" }, { status: 403 }),
 		);
 
 		await expect(
-			createDraftOrder(TEST_CREDS, [{ variantId: 1, quantity: 1 }], CONTACT),
+			createDraftOrder(TEST_CREDS, ONE_ITEM, CONTACT),
 		).rejects.toMatchObject({ name: "NuvemshopError", status: 403 });
 	});
 });

@@ -18,7 +18,7 @@ const line: Omit<CartLine, "qty"> = {
 	stock: 3,
 };
 
-/** In-memory stand-in for localStorage, shared by "tabs" in these tests. */
+/** Substituto do localStorage em memória, compartilhado pelas "abas" destes testes. */
 function memoryStorage(initial: Record<string, string> = {}) {
 	const data = new Map(Object.entries(initial));
 	const storage: StorageLike = {
@@ -31,7 +31,7 @@ function memoryStorage(initial: Record<string, string> = {}) {
 }
 
 describe("createCartStore", () => {
-	it("starts empty and saves each change", () => {
+	it("começa vazio e salva cada mudança", () => {
 		const { storage, data } = memoryStorage();
 		const store = createCartStore(storage);
 		expect(store.getSnapshot()).toEqual([]);
@@ -44,7 +44,7 @@ describe("createCartStore", () => {
 		]);
 	});
 
-	it("restores the cart saved by a previous visit", () => {
+	it("restaura o carrinho salvo em uma visita anterior", () => {
 		const { storage } = memoryStorage();
 		createCartStore(storage).dispatch({ type: "add", line, qty: 2 });
 
@@ -53,20 +53,20 @@ describe("createCartStore", () => {
 		]);
 	});
 
-	it("starts empty when the saved data is corrupted", () => {
+	it("começa vazio quando o dado salvo está corrompido", () => {
 		for (const saved of ["{not json", '"text"', '[{"variantId":1}]']) {
 			const { storage } = memoryStorage({ [CART_STORAGE_KEY]: saved });
 			expect(createCartStore(storage).getSnapshot()).toEqual([]);
 		}
 	});
 
-	it("works in memory without storage (server, private mode)", () => {
+	it("funciona em memória sem armazenamento (servidor, aba anônima)", () => {
 		const store = createCartStore(null);
 		store.dispatch({ type: "add", line, qty: 1 });
 		expect(store.getSnapshot()).toHaveLength(1);
 	});
 
-	it("keeps working when storage throws on read and on write", () => {
+	it("segue funcionando quando o armazenamento falha na leitura e na escrita", () => {
 		const store = createCartStore({
 			getItem: () => {
 				throw new Error("SecurityError");
@@ -81,7 +81,7 @@ describe("createCartStore", () => {
 		expect(store.getSnapshot()).toEqual([{ ...line, qty: 1 }]);
 	});
 
-	it("notifies subscribers of a change, until they unsubscribe", () => {
+	it("avisa os assinantes de uma mudança, até eles se desligarem", () => {
 		const store = createCartStore(null);
 		const listener = vi.fn();
 		const unsubscribe = store.subscribe(listener);
@@ -94,7 +94,7 @@ describe("createCartStore", () => {
 		expect(listener).toHaveBeenCalledTimes(1);
 	});
 
-	it("keeps the snapshot identity, and stays silent, when nothing changes", () => {
+	it("mantém a identidade do snapshot, sem avisar ninguém, quando nada muda", () => {
 		const { storage } = memoryStorage();
 		const setItem = vi.spyOn(storage, "setItem");
 		const store = createCartStore(storage);
@@ -112,7 +112,7 @@ describe("createCartStore", () => {
 		expect(setItem).not.toHaveBeenCalled();
 	});
 
-	it("uses its own key, so two carts do not mix", () => {
+	it("usa a própria chave, para dois carrinhos não se misturarem", () => {
 		const { storage } = memoryStorage();
 		createCartStore(storage, "other.cart").dispatch({
 			type: "add",
@@ -124,7 +124,7 @@ describe("createCartStore", () => {
 });
 
 describe("followOtherTabs", () => {
-	it("picks up what another tab saved", () => {
+	it("pega o que outra aba salvou", () => {
 		const { storage } = memoryStorage();
 		const here = createCartStore(storage);
 		const otherTab = createCartStore(storage);
@@ -142,7 +142,7 @@ describe("followOtherTabs", () => {
 		expect(listener).toHaveBeenCalledTimes(1);
 	});
 
-	it("ignores other keys, and reloads when the storage is cleared", () => {
+	it("ignora outras chaves e relê quando o armazenamento é limpo", () => {
 		const { storage, data } = memoryStorage();
 		const here = createCartStore(storage);
 		here.dispatch({ type: "add", line, qty: 1 });
@@ -159,7 +159,7 @@ describe("followOtherTabs", () => {
 		expect(here.getSnapshot()).toEqual([]);
 	});
 
-	it("stops following after the unsubscribe", () => {
+	it("para de acompanhar depois de desligado", () => {
 		const { storage } = memoryStorage();
 		const here = createCartStore(storage);
 		const otherTab = createCartStore(storage);
@@ -175,7 +175,7 @@ describe("followOtherTabs", () => {
 		expect(here.getSnapshot()).toEqual([]);
 	});
 
-	it("does not notify when the stored cart is the one already shown", () => {
+	it("não avisa quando o carrinho salvo é o que já está na tela", () => {
 		const { storage } = memoryStorage();
 		const here = createCartStore(storage);
 		here.dispatch({ type: "add", line, qty: 1 });

@@ -1,34 +1,32 @@
 /**
- * Registers the Nuvemshop webhooks of this site in the store.
+ * Registra na loja os webhooks da Nuvemshop que este site recebe.
  *
- *   npm run nuvemshop:webhooks                      uses APP_URL
- *   npm run nuvemshop:webhooks -- https://site.com  another public URL
+ *   npm run nuvemshop:webhooks                      usa NEXT_PUBLIC_SITE_URL
+ *   npm run nuvemshop:webhooks -- https://site.com  outro endereço público
  *
- * Reads the store credentials from the environment (.env.local is loaded by
- * the npm script). Safe to run again: see syncWebhooks.
+ * Lê as credenciais da loja do ambiente (o script do npm carrega .env.local).
+ * Pode ser rodado de novo sem duplicar nada: ver syncWebhooks.
  */
-import { NuvemshopError } from "../src/lib/nuvemshop/client";
-import { appUrl, credsFromEnv } from "../src/lib/nuvemshop/config";
-import { syncWebhooks, webhookUrl } from "../src/lib/nuvemshop/webhooks";
+import { env } from "@/env";
+import { NuvemshopError } from "@/lib/nuvemshop/client";
+import { credsFromEnv } from "@/lib/nuvemshop/config";
+import { syncWebhooks, webhookUrl } from "@/lib/nuvemshop/webhooks";
 
 async function main(): Promise<void> {
 	const creds = credsFromEnv();
 	if (!creds) {
 		throw new Error(
-			"NUVEMSHOP_STORE_ID and NUVEMSHOP_ACCESS_TOKEN are not set (see docs/nuvemshop.md)",
+			"NUVEMSHOP_STORE_ID e NUVEMSHOP_ACCESS_TOKEN não estão definidos (ver docs/nuvemshop.md)",
 		);
 	}
-	const siteUrl = process.argv[2] ?? appUrl();
-	if (!siteUrl) {
-		throw new Error("Pass the public URL of the site or set APP_URL");
-	}
+	const siteUrl = process.argv[2] ?? env.NEXT_PUBLIC_SITE_URL;
 
 	const report = await syncWebhooks(creds, webhookUrl(siteUrl));
-	console.log(`Webhooks of store ${creds.storeId} -> ${report.url}`);
+	console.log(`Webhooks da loja ${creds.storeId} -> ${report.url}`);
 	for (const [label, events] of [
-		["created", report.created],
-		["moved to this URL", report.updated],
-		["already registered", report.unchanged],
+		["criados", report.created],
+		["movidos para este endereço", report.updated],
+		["já registrados", report.unchanged],
 	] as const) {
 		if (events.length > 0) console.log(`  ${label}: ${events.join(", ")}`);
 	}

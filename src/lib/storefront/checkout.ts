@@ -1,15 +1,15 @@
 /**
- * Checkout: from the cart sent by the browser to the hosted checkout URL.
+ * Checkout: do carrinho enviado pelo navegador até a URL do checkout hospedado.
  *
- * Nothing sent by the browser is trusted beyond which variants and how many:
- * prices come from Nuvemshop when it builds the Draft Order, and the stock of
- * every line is read LIVE (no cache) right before, because a variant may have
- * sold out while it sat in the cart.
+ * Do que o navegador manda só se aproveita quais variações e quantas: os
+ * preços vêm da Nuvemshop quando ela monta o Draft Order, e o estoque de cada
+ * linha é lido AO VIVO (sem cache) logo antes, porque uma variação pode ter
+ * esgotado enquanto estava no carrinho.
  */
-import { MAX_CART_LINES, MAX_LINE_QTY, type Shortage } from "../cart/cart";
-import type { NuvemshopCreds } from "../nuvemshop/config";
-import { createDraftOrder } from "../nuvemshop/draftOrders";
-import { getProduct } from "../nuvemshop/products";
+import { MAX_CART_LINES, MAX_LINE_QTY, type Shortage } from "@/lib/cart/cart";
+import type { NuvemshopCreds } from "@/lib/nuvemshop/config";
+import { createDraftOrder } from "@/lib/nuvemshop/draftOrders";
+import { getProduct } from "@/lib/nuvemshop/products";
 import { MOCK_PRODUCTS } from "./catalog";
 import { variantStock } from "./catalogAdapter";
 
@@ -43,9 +43,9 @@ export type ParsedCheckoutRequest =
 	| { ok: false; error: CheckoutRequestError };
 
 const MAX_ID_LENGTH = 200;
-const MAX_NAME_LENGTH = 100;
-const MAX_EMAIL_LENGTH = 254;
-const MAX_PHONE_LENGTH = 30;
+export const MAX_NAME_LENGTH = 100;
+export const MAX_EMAIL_LENGTH = 254;
+export const MAX_PHONE_LENGTH = 30;
 
 function parseLine(raw: unknown): CheckoutLine | null {
 	if (typeof raw !== "object" || raw === null) return null;
@@ -91,7 +91,7 @@ function parseContact(raw: unknown): CheckoutContact | null {
 	return contact;
 }
 
-/** Validates the body of the checkout request. Lines of one variant merge. */
+/** Valida o corpo do pedido de checkout. Linhas da mesma variação se somam. */
 export function parseCheckoutRequest(body: unknown): ParsedCheckoutRequest {
 	if (typeof body !== "object" || body === null) {
 		return { ok: false, error: "invalid_payload" };
@@ -132,7 +132,7 @@ function shortage(line: CheckoutLine, availableQty: number): Shortage {
 	};
 }
 
-/** Lines the mock catalog cannot deliver, so the demo follows the real flow. */
+/** Linhas que o catálogo mock não entrega, para a demonstração seguir o fluxo real. */
 function findMockShortages(lines: CheckoutLine[]): Shortage[] {
 	return lines.flatMap((line) => {
 		const variant = MOCK_PRODUCTS.find(
@@ -145,7 +145,7 @@ function findMockShortages(lines: CheckoutLine[]): Shortage[] {
 	});
 }
 
-/** Nuvemshop ids are positive integers; a mock id left in a cart is not. */
+/** Ids da Nuvemshop são inteiros positivos; um id do mock esquecido num carrinho não é. */
 function numericId(id: string): number | null {
 	if (!/^[1-9]\d{0,15}$/.test(id)) return null;
 	const value = Number(id);
@@ -153,9 +153,9 @@ function numericId(id: string): number | null {
 }
 
 /**
- * Lines that cannot be bought in the wanted quantity, read live from the
- * API: product removed or unpublished, variant removed or without price, or
- * less stock than asked.
+ * Linhas que não podem ser compradas na quantidade pedida, lidas ao vivo da
+ * API: produto removido ou despublicado, variação removida ou sem preço, ou
+ * menos estoque do que o pedido.
  */
 export async function findShortages(
 	creds: NuvemshopCreds,
@@ -184,16 +184,16 @@ export async function findShortages(
 }
 
 export type CheckoutOutcome =
-	/** Send the customer to the hosted checkout. */
+	/** Mandar o cliente para o checkout hospedado. */
 	| { kind: "redirect"; url: string }
-	/** MOCK mode: there is no store to pay at. */
+	/** Modo MOCK: não há loja onde pagar. */
 	| { kind: "preview" }
-	/** Some lines cannot be delivered: the cart has to be adjusted first. */
+	/** Há linhas que não podem ser entregues: o carrinho precisa de ajuste antes. */
 	| { kind: "unavailable"; shortages: Shortage[] };
 
 /**
- * Checks the stock live and hands the cart over to the hosted checkout.
- * `creds` null = MOCK mode. API failures surface as NuvemshopError.
+ * Confere o estoque ao vivo e entrega o carrinho ao checkout hospedado.
+ * `creds` null = modo MOCK. Falha da API sobe como NuvemshopError.
  */
 export async function startCheckout(
 	request: CheckoutRequest,
@@ -208,7 +208,7 @@ export async function startCheckout(
 	const { checkoutUrl } = await createDraftOrder(
 		creds,
 		request.lines.map((l) => ({
-			// findShortages already rejected every non numeric id.
+			// findShortages já recusou todo id que não é numérico.
 			variantId: Number(l.variantId),
 			quantity: l.qty,
 		})),

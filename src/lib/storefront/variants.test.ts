@@ -35,53 +35,53 @@ const poster = adaptMockProduct(
 );
 
 describe("findVariant", () => {
-	it("resolves a complete selection to its variant", () => {
+	it("resolve uma seleção completa para a variação dela", () => {
 		expect(findVariant(shirt, ["P", "Vermelho"])?.id).toBe(
 			"camiseta:P:Vermelho",
 		);
 	});
 
-	it("is null while an option is still to choose", () => {
+	it("é null enquanto falta escolher uma opção", () => {
 		expect(findVariant(shirt, ["P", null])).toBeNull();
 		expect(findVariant(shirt, ["P"])).toBeNull();
 	});
 
-	it("is null for a combination the product does not have", () => {
+	it("é null para uma combinação que o produto não tem", () => {
 		expect(findVariant(shirt, ["M", "Vermelho"])).toBeNull();
 	});
 
-	it("resolves the only variant of a product without options", () => {
+	it("resolve a única variação de um produto sem opções", () => {
 		expect(findVariant(poster, [])?.id).toBe("poster");
 	});
 });
 
 describe("isValueAvailable", () => {
-	it("is false for a value whose variants are all sold out or missing", () => {
+	it("é false para um valor cujas variações estão todas esgotadas ou não existem", () => {
 		expect(isValueAvailable(shirt, ["P", null], 1, "Preto")).toBe(false);
 		expect(isValueAvailable(shirt, ["M", null], 1, "Vermelho")).toBe(false);
 	});
 
-	it("is true when the value still leads to a variant in stock", () => {
+	it("é true quando o valor ainda leva a uma variação com estoque", () => {
 		expect(isValueAvailable(shirt, ["P", null], 1, "Vermelho")).toBe(true);
 		expect(isValueAvailable(shirt, [null, null], 1, "Preto")).toBe(true);
 	});
 
-	it("judges a value against the other options, not the one being changed", () => {
-		// P + Preto is sold out, but switching the size to M makes it buyable.
+	it("avalia um valor contra as outras opções, não contra a que está sendo trocada", () => {
+		// P + Preto está esgotado, mas trocar o tamanho para M torna a compra possível.
 		expect(isValueAvailable(shirt, ["P", "Preto"], 0, "M")).toBe(true);
 	});
 });
 
 describe("defaultSelection", () => {
-	it("starts on the first variant that can be bought", () => {
+	it("começa na primeira variação que pode ser comprada", () => {
 		expect(defaultSelection(shirt)).toEqual(["P", "Vermelho"]);
 	});
 
-	it("is empty for a product without options", () => {
+	it("é vazia para um produto sem opções", () => {
 		expect(defaultSelection(poster)).toEqual([]);
 	});
 
-	it("starts on the first variant when everything is sold out", () => {
+	it("começa na primeira variação quando tudo está esgotado", () => {
 		const soldOut = adaptMockProduct(
 			{
 				handle: "bone",

@@ -1,11 +1,11 @@
 /**
- * Nuvemshop webhooks: signature check, interpretation and registration.
+ * Webhooks da Nuvemshop: conferência da assinatura, interpretação e registro.
  *
- * Every notification is signed: the x-linkedstore-hmac-sha256 header carries
- * HMAC-SHA256(raw body, app client secret) in hex. The receiver has to answer
- * 2XX within 3 seconds, and the same notification may arrive more than once
- * and out of order, so handling it must be idempotent.
- * Ref: https://tiendanube.github.io/api-documentation/resources/webhook
+ * Toda notificação é assinada: o cabeçalho x-linkedstore-hmac-sha256 traz
+ * HMAC-SHA256(corpo cru, client secret do app) em hexadecimal. Quem recebe tem
+ * de responder 2XX em até 3 segundos, e a mesma notificação pode chegar mais
+ * de uma vez e fora de ordem, então tratá-la precisa ser idempotente.
+ * Ref.: https://tiendanube.github.io/api-documentation/resources/webhook
  */
 import { nsRequest, nsRequestList } from "./client";
 import type { NuvemshopCreds } from "./config";
@@ -13,10 +13,10 @@ import type { NSWebhook } from "./types";
 
 export const HMAC_HEADER = "x-linkedstore-hmac-sha256";
 
-/** Path of the receiver in this site. */
-export const WEBHOOK_PATH = "/api/webhooks";
+/** Caminho do receptor neste site. */
+export const WEBHOOK_PATH = "/api/nuvemshop/webhooks";
 
-/** Events whose effect on stock or products must reach the catalog at once. */
+/** Eventos cujo efeito em estoque ou produto precisa chegar logo à vitrine. */
 const CATALOG_EVENTS: ReadonlySet<string> = new Set([
 	"order/created",
 	"order/paid",
@@ -27,9 +27,9 @@ const CATALOG_EVENTS: ReadonlySet<string> = new Set([
 ]);
 
 /**
- * Events registered through the API. The privacy webhooks (store/redact,
- * customers/redact, customers/data_request) are not in this list: they are
- * URLs filled in the app form in the Partners Portal.
+ * Eventos registrados pela API. Os webhooks de privacidade (store/redact,
+ * customers/redact, customers/data_request) não entram nesta lista: são URLs
+ * preenchidas no cadastro do app, no Portal de Parceiros.
  */
 export const WEBHOOK_EVENTS: readonly string[] = [
 	...CATALOG_EVENTS,
@@ -48,9 +48,9 @@ function hexToBytes(hex: string): Uint8Array<ArrayBuffer> | null {
 }
 
 /**
- * Checks the signature of a webhook. `rawBody` has to be the body exactly as
- * received, not the JSON serialized again. The comparison runs in constant
- * time inside the crypto implementation.
+ * Confere a assinatura de um webhook. `rawBody` tem de ser o corpo exatamente
+ * como chegou, não o JSON serializado de novo. A comparação roda em tempo
+ * constante, dentro da implementação de criptografia.
  */
 export async function verifyHmac(
 	rawBody: string,
@@ -76,11 +76,11 @@ export type WebhookOutcome =
 	| { status: 401 | 400 }
 	| {
 			status: 200;
-			/** null on the privacy webhooks, which carry no event name. */
+			/** null nos webhooks de privacidade, que não trazem nome de evento. */
 			event: string | null;
 			storeId: string | null;
 			resourceId: number | null;
-			/** The cached catalog is stale and has to be dropped. */
+			/** O catálogo em cache ficou velho e precisa ser descartado. */
 			invalidatesCatalog: boolean;
 	  };
 
@@ -91,9 +91,9 @@ interface WebhookPayload {
 }
 
 /**
- * Validates and interprets a received webhook. Notifications about another
- * store are acknowledged, so Nuvemshop stops retrying them, but never
- * invalidate the catalog of this one.
+ * Valida e interpreta um webhook recebido. Notificação de outra loja é
+ * confirmada, para a Nuvemshop parar de reenviar, mas nunca descarta o
+ * catálogo desta.
  */
 export async function receiveWebhook(
 	rawBody: string,
@@ -129,7 +129,7 @@ export async function receiveWebhook(
 	};
 }
 
-/** Receiver URL for a public site URL. Nuvemshop only accepts public HTTPS. */
+/** URL do receptor para um endereço do site. A Nuvemshop só chama HTTPS público. */
 export function webhookUrl(siteUrl: string): string {
 	const url = new URL(WEBHOOK_PATH, siteUrl);
 	const local =
@@ -138,7 +138,7 @@ export function webhookUrl(siteUrl: string): string {
 		);
 	if (url.protocol !== "https:" || local) {
 		throw new Error(
-			`Webhooks need a public HTTPS URL, got ${url.origin}: Nuvemshop refuses http and localhost`,
+			`Webhooks precisam de uma URL HTTPS pública, e ${url.origin} não é: a Nuvemshop recusa http e localhost`,
 		);
 	}
 	return url.toString();
@@ -152,9 +152,9 @@ export interface WebhookSyncReport {
 }
 
 /**
- * Makes the store notify `url` for every event in WEBHOOK_EVENTS. Safe to run
- * again: an event already pointing to `url` is left alone and one pointing
- * elsewhere (a previous domain) is moved instead of duplicated.
+ * Faz a loja notificar `url` em todos os eventos de WEBHOOK_EVENTS. Pode ser
+ * rodada de novo: evento que já aponta para `url` fica como está, e o que
+ * aponta para outro endereço (um domínio anterior) é movido, não duplicado.
  */
 export async function syncWebhooks(
 	creds: NuvemshopCreds,

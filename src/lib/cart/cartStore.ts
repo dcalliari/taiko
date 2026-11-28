@@ -1,12 +1,12 @@
 /**
- * The cart as an observable store that persists itself. It follows the
- * contract of React's useSyncExternalStore (`subscribe` + `getSnapshot`, with
- * a snapshot that keeps its identity until the cart changes) without
- * depending on React.
+ * O carrinho como um store observável que se persiste sozinho. Segue o
+ * contrato do useSyncExternalStore do React (`subscribe` + `getSnapshot`, com
+ * um snapshot que mantém a identidade até o carrinho mudar) sem depender do
+ * React.
  *
- * Storage is injected: localStorage in the browser, null on the server or
- * when it is unavailable (private mode, blocked cookies), in which case the
- * cart lives in memory only.
+ * O armazenamento é injetado: localStorage no navegador, null no servidor ou
+ * quando ele não está disponível (aba anônima, cookies bloqueados), caso em
+ * que o carrinho vive só na memória.
  */
 import { type CartAction, type CartLine, cartReducer, parseCart } from "./cart";
 
@@ -21,11 +21,11 @@ export interface CartStore {
 	getSnapshot(): readonly CartLine[];
 	subscribe(listener: () => void): () => void;
 	dispatch(action: CartAction): void;
-	/** Reads the cart again from storage, for a change made by another tab. */
+	/** Lê o carrinho de novo do armazenamento, para a mudança feita em outra aba. */
 	reload(): void;
 }
 
-/** Snapshot of a cart that has not been read yet (server render). */
+/** Snapshot de um carrinho que ainda não foi lido (renderização no servidor). */
 export const EMPTY_CART: readonly CartLine[] = Object.freeze([]);
 
 export function createCartStore(
@@ -47,7 +47,7 @@ export function createCartStore(
 		try {
 			storage?.setItem(key, JSON.stringify(lines));
 		} catch {
-			// Storage full or blocked: the cart stays in memory.
+			// Armazenamento cheio ou bloqueado: o carrinho segue na memória.
 		}
 	}
 
@@ -91,8 +91,8 @@ interface StorageEventTarget {
 }
 
 /**
- * Keeps the store in step with the other tabs: `target` is the window, whose
- * "storage" event fires when another tab writes. Returns the unsubscribe.
+ * Mantém o store em dia com as outras abas: `target` é a window, cujo evento
+ * "storage" dispara quando outra aba grava. Devolve a função que desliga.
  */
 export function followOtherTabs(
 	store: CartStore,
@@ -100,7 +100,7 @@ export function followOtherTabs(
 	key: string = CART_STORAGE_KEY,
 ): () => void {
 	const onStorage = (event: { key: string | null }) => {
-		// key is null when the whole storage was cleared.
+		// key é null quando o armazenamento inteiro foi limpo.
 		if (event.key === key || event.key === null) store.reload();
 	};
 	target.addEventListener("storage", onStorage);

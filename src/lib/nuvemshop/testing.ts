@@ -1,6 +1,6 @@
 /**
- * Test helpers for the Nuvemshop client: a scripted `fetch` that records the
- * requests it receives. Used by the tests only.
+ * Apoio aos testes do cliente Nuvemshop: um `fetch` roteirizado que registra
+ * as requisições recebidas. Usado só pelos testes.
  */
 import { vi } from "vitest";
 import type { NuvemshopCreds } from "./config";
@@ -30,8 +30,8 @@ export function jsonResponse(
 type Reply = Response | Error | ((request: RecordedRequest) => Response);
 
 /**
- * Replaces the global fetch. Each call consumes the next reply; an Error is
- * thrown, as a network failure would be. Restore with vi.unstubAllGlobals().
+ * Substitui o fetch global. Cada chamada consome a próxima resposta; um Error
+ * é lançado, como numa falha de rede. Desfaça com vi.unstubAllGlobals().
  */
 export function stubFetch(...replies: Reply[]) {
 	const requests: RecordedRequest[] = [];
@@ -46,11 +46,24 @@ export function stubFetch(...replies: Reply[]) {
 		requests.push(request);
 		const reply = queue.shift();
 		if (reply === undefined) {
-			throw new Error(`Unexpected request: ${request.method} ${request.url}`);
+			throw new Error(
+				`Requisição inesperada: ${request.method} ${request.url}`,
+			);
 		}
 		if (reply instanceof Error) throw reply;
 		return typeof reply === "function" ? reply(request) : reply;
 	});
 	vi.stubGlobal("fetch", fetchMock);
 	return { requests, fetchMock };
+}
+
+/**
+ * Define variáveis de ambiente e descarta os módulos já carregados: `env` é
+ * validado uma vez, na carga, então o que depende dele precisa ser importado
+ * de novo (com import dinâmico) depois desta chamada. Desfaça com
+ * vi.unstubAllEnvs().
+ */
+export function stubEnv(vars: Record<string, string>) {
+	for (const [name, value] of Object.entries(vars)) vi.stubEnv(name, value);
+	vi.resetModules();
 }

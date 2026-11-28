@@ -1,14 +1,14 @@
 /**
- * Product reads (server side).
- * Ref: https://tiendanube.github.io/api-documentation/resources/product
+ * Leitura de produtos (no servidor).
+ * Ref.: https://tiendanube.github.io/api-documentation/resources/product
  */
 import { NuvemshopError, nsRequest, nsRequestList } from "./client";
 import type { NuvemshopCreds } from "./config";
 import type { NSProduct, ProductQuery } from "./types";
 
-/** Largest page the API accepts. */
+/** Maior página que a API aceita. */
 export const MAX_PER_PAGE = 200;
-/** Safety stop for the pagination loop (5000 products). */
+/** Trava de segurança do laço de paginação (5000 produtos). */
 const MAX_PAGES = 25;
 
 export async function listProducts(
@@ -22,7 +22,7 @@ export async function listProducts(
 	});
 }
 
-/** Every published product of the store, following the pagination. */
+/** Todos os produtos publicados da loja, seguindo a paginação. */
 export async function listAllProducts(
 	creds: NuvemshopCreds,
 ): Promise<NSProduct[]> {
@@ -35,7 +35,7 @@ export async function listAllProducts(
 	return all;
 }
 
-/** One product, straight from the API. null when it no longer exists. */
+/** Um produto, direto da API. null quando ele não existe mais. */
 export async function getProduct(
 	creds: NuvemshopCreds,
 	id: number,

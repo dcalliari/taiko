@@ -1,5 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { adaptMockProduct, type UIProduct } from "../storefront/catalogAdapter";
+import {
+	adaptMockProduct,
+	type UIProduct,
+} from "@/lib/storefront/catalogAdapter";
 import {
 	type CartLine,
 	cartReducer,
@@ -42,7 +45,7 @@ function cartWith(...lines: [Omit<CartLine, "qty">, number][]): CartLine[] {
 }
 
 describe("lineFromVariant", () => {
-	it("snapshots what the customer saw of the variant", () => {
+	it("guarda o retrato do que o cliente viu da variação", () => {
 		expect(smallLine).toEqual({
 			productId: "camiseta",
 			variantId: "camiseta:P",
@@ -57,31 +60,31 @@ describe("lineFromVariant", () => {
 });
 
 describe("add", () => {
-	it("adds a line for a new variant", () => {
+	it("cria uma linha para uma variação nova", () => {
 		expect(cartWith([smallLine, 2])).toEqual([{ ...smallLine, qty: 2 }]);
 	});
 
-	it("keeps variants of one product as separate lines", () => {
+	it("mantém variações do mesmo produto em linhas separadas", () => {
 		const cart = cartWith([smallLine, 1], [mediumLine, 1]);
 		expect(cart.map((l) => l.variantId)).toEqual(["camiseta:P", "camiseta:M"]);
 	});
 
-	it("sums the quantity of a variant already in the cart", () => {
+	it("soma a quantidade de uma variação que já está no carrinho", () => {
 		expect(cartWith([smallLine, 1], [smallLine, 1])).toEqual([
 			{ ...smallLine, qty: 2 },
 		]);
 	});
 
-	it("never goes above the stock of the variant", () => {
+	it("nunca passa do estoque da variação", () => {
 		expect(cartWith([smallLine, 2], [smallLine, 5])[0].qty).toBe(3);
 		expect(cartWith([smallLine, 10])[0].qty).toBe(3);
 	});
 
-	it("caps a variant with unlimited stock at the line limit", () => {
+	it("limita uma variação de estoque ilimitado ao teto da linha", () => {
 		expect(cartWith([mediumLine, 500])[0].qty).toBe(MAX_LINE_QTY);
 	});
 
-	it("refreshes the snapshot with the latest price and stock", () => {
+	it("renova o retrato com o preço e o estoque mais recentes", () => {
 		const cart = cartWith([smallLine, 2]);
 		const repriced = { ...smallLine, priceCents: 7990, stock: 2 };
 
@@ -90,7 +93,7 @@ describe("add", () => {
 		expect(next).toEqual([{ ...repriced, qty: 2 }]);
 	});
 
-	it("ignores a sold out variant and a non positive quantity", () => {
+	it("ignora uma variação esgotada e uma quantidade não positiva", () => {
 		const cart = cartWith([smallLine, 1]);
 		const soldOut = { ...mediumLine, stock: 0 };
 		expect(cartReducer(cart, { type: "add", line: soldOut, qty: 1 })).toBe(
@@ -101,7 +104,7 @@ describe("add", () => {
 		);
 	});
 
-	it("stops at the limit of distinct lines", () => {
+	it("para no teto de linhas diferentes", () => {
 		let cart: CartLine[] = [];
 		for (let i = 0; i <= MAX_CART_LINES; i++) {
 			cart = cartReducer(cart, {
@@ -117,7 +120,7 @@ describe("add", () => {
 describe("setQty", () => {
 	const cart = cartWith([smallLine, 1], [mediumLine, 1]);
 
-	it("sets the quantity, within the stock", () => {
+	it("define a quantidade, dentro do estoque", () => {
 		expect(
 			cartReducer(cart, { type: "setQty", variantId: "camiseta:P", qty: 2 })[0]
 				.qty,
@@ -128,7 +131,7 @@ describe("setQty", () => {
 		).toBe(3);
 	});
 
-	it("removes the line at zero", () => {
+	it("tira a linha quando chega a zero", () => {
 		const next = cartReducer(cart, {
 			type: "setQty",
 			variantId: "camiseta:P",
@@ -137,7 +140,7 @@ describe("setQty", () => {
 		expect(next.map((l) => l.variantId)).toEqual(["camiseta:M"]);
 	});
 
-	it("returns the same cart when nothing changes", () => {
+	it("devolve o mesmo carrinho quando nada muda", () => {
 		expect(
 			cartReducer(cart, { type: "setQty", variantId: "camiseta:P", qty: 1 }),
 		).toBe(cart);
@@ -147,30 +150,30 @@ describe("setQty", () => {
 	});
 });
 
-describe("remove and clear", () => {
+describe("remove e clear", () => {
 	const cart = cartWith([smallLine, 1], [mediumLine, 2]);
 
-	it("removes one line", () => {
+	it("tira uma linha", () => {
 		expect(
 			cartReducer(cart, { type: "remove", variantId: "camiseta:M" }),
 		).toEqual([{ ...smallLine, qty: 1 }]);
 	});
 
-	it("empties the cart", () => {
+	it("esvazia o carrinho", () => {
 		expect(cartReducer(cart, { type: "clear" })).toEqual([]);
 	});
 
-	it("returns the same cart when there is nothing to remove", () => {
+	it("devolve o mesmo carrinho quando não há o que tirar", () => {
 		const empty: CartLine[] = [];
 		expect(cartReducer(empty, { type: "clear" })).toBe(empty);
 		expect(cartReducer(cart, { type: "remove", variantId: "none" })).toBe(cart);
 	});
 });
 
-describe("applyShortages (checkout refused some lines)", () => {
+describe("applyShortages (o checkout recusou algumas linhas)", () => {
 	const cart = cartWith([smallLine, 3], [mediumLine, 2]);
 
-	it("lowers a line to what is left and removes what is gone", () => {
+	it("baixa uma linha para o que sobrou e tira o que acabou", () => {
 		const next = cartReducer(cart, {
 			type: "applyShortages",
 			shortages: [
@@ -182,7 +185,7 @@ describe("applyShortages (checkout refused some lines)", () => {
 		expect(next).toEqual([{ ...smallLine, stock: 1, qty: 1 }]);
 	});
 
-	it("leaves the other lines alone", () => {
+	it("não mexe nas outras linhas", () => {
 		const next = cartReducer(cart, {
 			type: "applyShortages",
 			shortages: [{ productId: "x", variantId: "unknown", availableQty: 0 }],
@@ -191,17 +194,23 @@ describe("applyShortages (checkout refused some lines)", () => {
 	});
 });
 
-describe("sync (catalog loaded again)", () => {
+describe("sync (catálogo carregado de novo)", () => {
 	const cart = cartWith([smallLine, 3], [mediumLine, 2]);
 
-	it("returns the same cart when the catalog still matches", () => {
-		expect(cartReducer(cart, { type: "sync", products: [product] })).toBe(cart);
+	it("devolve o mesmo carrinho quando o catálogo ainda confere", () => {
+		expect(
+			cartReducer(cart, { type: "sync", products: [product], complete: true }),
+		).toBe(cart);
 	});
 
-	it("updates price and stock, lowering the quantity to the new stock", () => {
+	it("atualiza preço e estoque, baixando a quantidade para o estoque novo", () => {
 		const repriced = shirt({ P: 2, M: null }, 79.9);
 
-		const next = cartReducer(cart, { type: "sync", products: [repriced] });
+		const next = cartReducer(cart, {
+			type: "sync",
+			products: [repriced],
+			complete: true,
+		});
 
 		expect(next).toEqual([
 			{ ...smallLine, priceCents: 7990, stock: 2, qty: 2 },
@@ -209,41 +218,64 @@ describe("sync (catalog loaded again)", () => {
 		]);
 	});
 
-	it("removes lines whose variant sold out or left the catalog", () => {
+	it("tira as linhas cuja variação esgotou ou saiu do catálogo", () => {
 		const next = cartReducer(cart, {
 			type: "sync",
 			products: [shirt({ P: 0 })],
+			complete: true,
 		});
 		expect(next).toEqual([]);
+	});
+
+	it("tira as linhas de um produto que saiu do catálogo inteiro", () => {
+		expect(
+			cartReducer(cart, { type: "sync", products: [], complete: true }),
+		).toEqual([]);
+	});
+
+	it("com um catálogo parcial, só mexe nas linhas dos produtos recebidos", () => {
+		const other = { ...mediumLine, productId: "bone", variantId: "bone" };
+		const mixed = cartReducer(cart, { type: "add", line: other, qty: 1 });
+
+		const next = cartReducer(mixed, {
+			type: "sync",
+			products: [shirt({ P: 1 })],
+			complete: false,
+		});
+
+		expect(next).toEqual([
+			{ ...smallLine, stock: 1, qty: 1 },
+			{ ...other, qty: 1 },
+		]);
 	});
 });
 
 describe("cartTotals", () => {
-	it("counts units and sums in cents, exactly", () => {
+	it("conta as unidades e soma em centavos, sem erro", () => {
 		const cart = cartWith([smallLine, 3], [mediumLine, 2]);
 		expect(cartTotals(cart)).toEqual({ count: 5, subtotalCents: 44950 });
 	});
 
-	it("is zero for an empty cart", () => {
+	it("é zero para um carrinho vazio", () => {
 		expect(cartTotals([])).toEqual({ count: 0, subtotalCents: 0 });
 	});
 });
 
-describe("parseCart (data read back from storage)", () => {
+describe("parseCart (dado lido de volta do armazenamento)", () => {
 	const stored: CartLine = { ...smallLine, qty: 2 };
 
-	it("round-trips a saved cart", () => {
+	it("lê de volta um carrinho salvo, igual", () => {
 		const cart = cartWith([smallLine, 2], [mediumLine, 1]);
 		expect(parseCart(JSON.parse(JSON.stringify(cart)))).toEqual(cart);
 	});
 
-	it("is empty for anything that is not a list", () => {
+	it("é vazio para qualquer coisa que não seja uma lista", () => {
 		for (const raw of [null, undefined, "x", 3, { lines: [] }]) {
 			expect(parseCart(raw)).toEqual([]);
 		}
 	});
 
-	it("drops malformed lines and keeps the valid ones", () => {
+	it("descarta as linhas malformadas e mantém as válidas", () => {
 		const raw = [
 			stored,
 			null,
@@ -260,13 +292,13 @@ describe("parseCart (data read back from storage)", () => {
 		expect(parseCart(raw)).toEqual([stored]);
 	});
 
-	it("clamps a quantity above the stock and merges duplicated variants", () => {
+	it("limita uma quantidade acima do estoque e junta variações repetidas", () => {
 		expect(parseCart([{ ...stored, qty: 50 }, stored])).toEqual([
 			{ ...stored, qty: 3 },
 		]);
 	});
 
-	it("accepts a line saved without the stock field as unlimited", () => {
+	it("aceita como ilimitada uma linha salva sem o campo de estoque", () => {
 		const { stock: _stock, ...withoutStock } = stored;
 		expect(parseCart([withoutStock])).toEqual([{ ...stored, stock: null }]);
 	});
