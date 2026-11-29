@@ -702,6 +702,7 @@
 			"viewing": "Versão {number}",
 			"issueLine": "Linha {line}: {message}",
 			"warnings": "Avisos",
+			"stalePreview": "A prévia abaixo é do último texto sem problemas.",
 			"help": {
 				"title": "Como escrever a ficha",
 				"example": "Um exemplo completo:",

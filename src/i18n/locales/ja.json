@@ -702,6 +702,7 @@
 			"viewing": "バージョン{number}",
 			"issueLine": "{line}行目：{message}",
 			"warnings": "注意",
+			"stalePreview": "下のプレビューは、問題がなかった最後のテキストのものです。",
 			"help": {
 				"title": "譜面の書き方",
 				"example": "全体の例：",

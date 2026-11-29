@@ -2,7 +2,11 @@
 
 import { useTranslations } from "next-intl";
 import { useDeferredValue, useId, useMemo, useState } from "react";
-import { type SourceIssue, sourceToContent } from "@/lib/area/ficha-content";
+import {
+	type FichaContent,
+	type SourceIssue,
+	sourceToContent,
+} from "@/lib/area/ficha-content";
 import { FichaContentView } from "./FichaContentView";
 import { hintClass, inputClass, labelClass, sectionTitleClass } from "./styles";
 
@@ -45,6 +49,11 @@ export function FichaEditor({ initialSource }: { initialSource: string }) {
 		() => sourceToContent(deferredSource),
 		[deferredSource],
 	);
+
+	// No meio da digitação o texto quase nunca fecha. A folha (e a música, se
+	// estiver tocando) continua sendo a do último texto sem problemas.
+	const [lastValid, setLastValid] = useState<FichaContent | null>(null);
+	if (parsed.ok && parsed.content !== lastValid) setLastValid(parsed.content);
 
 	function issueList(issues: SourceIssue[]) {
 		return (
@@ -103,21 +112,20 @@ export function FichaEditor({ initialSource }: { initialSource: string }) {
 					{t("ficha.preview")}
 				</h2>
 				{parsed.ok ? (
-					<>
-						{parsed.warnings.length > 0 && (
-							<div className="mb-4 rounded-lg border border-kodon-gold p-4 text-sm">
-								<p className="font-semibold">{t("ficha.warnings")}</p>
-								{issueList(parsed.warnings)}
-							</div>
-						)}
-						<FichaContentView content={parsed.content} />
-					</>
+					parsed.warnings.length > 0 && (
+						<div className="mb-4 rounded-lg border border-kodon-gold p-4 text-sm">
+							<p className="font-semibold">{t("ficha.warnings")}</p>
+							{issueList(parsed.warnings)}
+						</div>
+					)
 				) : (
-					<div className="rounded-lg border border-destructive p-4 text-sm text-destructive">
+					<div className="mb-4 rounded-lg border border-destructive p-4 text-sm text-destructive">
 						<p className="font-semibold">{t("errors.source")}</p>
 						{issueList(parsed.issues)}
+						{lastValid && <p className="mt-3">{t("ficha.stalePreview")}</p>}
 					</div>
 				)}
+				{lastValid && <FichaContentView content={lastValid} />}
 			</div>
 		</div>
 	);

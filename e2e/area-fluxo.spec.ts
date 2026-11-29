@@ -303,9 +303,19 @@ test.describe("área: do convite ao progresso", () => {
 			.fill("Sem título");
 		await teacher.getByRole("button", { name: "Criar ficha" }).click();
 
+		await expect(
+			teacher.getByRole("img", { name: "Sem título, página 1 de 1" }),
+		).toBeVisible();
 		await teacher.getByLabel("Texto da ficha").fill("DON KON");
 		await expect(
 			teacher.getByText("Linha 1: falta o título (título: nome da música)"),
+		).toBeVisible();
+		// A folha do último texto sem problemas continua na tela.
+		await expect(
+			teacher.getByText("A prévia abaixo é do último texto sem problemas."),
+		).toBeVisible();
+		await expect(
+			teacher.getByRole("img", { name: "Sem título, página 1 de 1" }),
 		).toBeVisible();
 		await teacher.getByRole("button", { name: "Salvar rascunho" }).click();
 		await expect(formAlert(teacher)).toContainText("A ficha tem problemas:");
