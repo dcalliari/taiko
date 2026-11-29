@@ -24,6 +24,12 @@ export default defineConfig({
 		url: baseURL,
 		reuseExistingServer: !process.env.CI,
 		timeout: 180_000,
-		env: { NEXT_PUBLIC_SITE_URL: baseURL },
+		env: {
+			NEXT_PUBLIC_SITE_URL: baseURL,
+			// A loja roda sempre em modo MOCK: vazio vence o .env.local, e os fluxos
+			// nunca criam pedido na loja real de quem a tem configurada.
+			NUVEMSHOP_STORE_ID: "",
+			NUVEMSHOP_ACCESS_TOKEN: "",
+		},
 	},
 });

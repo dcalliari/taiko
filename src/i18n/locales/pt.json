@@ -283,48 +283,9 @@
 		"description": "Apoie o Kodon Amazon Taiko adquirindo nossos produtos exclusivos. Cada compra ajuda a manter viva a tradição do taiko na Amazônia.",
 		"backHome": "Voltar ao Início",
 		"filters": {
-			"all": "Todos",
-			"clothing": "Vestuário",
-			"accessories": "Acessórios",
-			"music": "Música"
-		},
-		"products": {
-			"tshirt": {
-				"name": "Camiseta Kodon Oficial",
-				"description": "Camiseta 100% algodão com estampa exclusiva do Kodon Amazon Taiko."
-			},
-			"hoodie": {
-				"name": "Moletom Kodon Premium",
-				"description": "Moletom confortável com capuz e bordado do logo Kodon."
-			},
-			"bachi": {
-				"name": "Bachi Artesanal",
-				"description": "Par de baquetas de taiko feitas à mão por artesãos locais."
-			},
-			"cd": {
-				"name": "CD - Ritmos da Amazônia",
-				"description": "Nosso álbum de estreia com composições originais."
-			},
-			"poster": {
-				"name": "Pôster Kodon Art",
-				"description": "Pôster artístico em papel de alta qualidade 50x70cm."
-			},
-			"cap": {
-				"name": "Boné Kodon",
-				"description": "Boné bordado com ajuste traseiro."
-			},
-			"totebag": {
-				"name": "Ecobag Kodon",
-				"description": "Bolsa ecológica de algodão com estampa artística."
-			},
-			"vinyl": {
-				"name": "Vinil - Edição Limitada",
-				"description": "Vinil exclusivo com arte de capa especial para colecionadores."
-			}
+			"all": "Todos"
 		},
 		"addToCart": "Adicionar",
-		"selectSize": "Selecione o tamanho:",
-		"size": "Tamanho",
 		"cancel": "Cancelar",
 		"cart": "Carrinho",
 		"emptyCart": "Seu carrinho está vazio",
@@ -332,12 +293,52 @@
 		"checkout": "Finalizar Compra",
 		"checkoutDisclaimer": "Esta é uma loja demonstrativa. Nenhuma compra real será processada.",
 		"disclaimer": "⚠️ Esta é uma loja demonstrativa para fins de apresentação. Os produtos e preços são fictícios e nenhuma transação real será realizada.",
-		"oneSize": "Único",
-		"openCart": "Abrir carrinho",
+		"openCart": "Abrir carrinho: {count, plural, =0 {vazio} one {# item} other {# itens}}",
 		"closeCart": "Fechar carrinho",
 		"increase": "Aumentar quantidade",
 		"decrease": "Diminuir quantidade",
-		"remove": "Remover do carrinho"
+		"remove": "Remover do carrinho",
+		"backToStore": "Voltar à loja",
+		"soldOut": "Esgotado",
+		"priceFrom": "A partir de {price}",
+		"quantity": "Quantidade",
+		"lowStock": "{count, plural, one {Última unidade} other {Últimas # unidades}}",
+		"shippingNote": "Frete e pagamento são definidos na próxima etapa.",
+		"cartUpdated": "Seu carrinho foi atualizado: o preço ou a disponibilidade de alguns itens mudou.",
+		"unavailable": {
+			"title": "Loja indisponível no momento",
+			"description": "Não conseguimos carregar os produtos. Tente novamente em instantes."
+		},
+		"checkoutPage": {
+			"title": "Finalizar compra",
+			"contact": "Seus dados",
+			"contactHelp": "Endereço, frete e pagamento são informados no checkout seguro da Nuvemshop, para onde você será levado em seguida.",
+			"firstName": "Nome",
+			"lastName": "Sobrenome",
+			"email": "E-mail",
+			"phone": "Telefone (opcional)",
+			"summary": "Resumo do pedido",
+			"shipping": "Frete",
+			"shippingValue": "Calculado no pagamento",
+			"subtotal": "Subtotal",
+			"submit": "Ir para o pagamento",
+			"submitting": "Conferindo o estoque…",
+			"secure": "Pagamento seguro no checkout da Nuvemshop",
+			"empty": "Seu carrinho está vazio.",
+			"preview": "Loja em demonstração: ainda não há pagamento. Com a loja conectada, este botão leva ao checkout seguro.",
+			"errors": {
+				"contact": "Confira nome, sobrenome e e-mail.",
+				"unavailable": "Alguns itens não estão mais disponíveis na quantidade pedida. Ajustamos seu carrinho: confira e tente de novo.",
+				"generic": "Não foi possível iniciar o pagamento. Tente novamente em instantes.",
+				"network": "Sem conexão. Verifique sua internet e tente de novo."
+			}
+		},
+		"orderConfirmed": {
+			"label": "Obrigado",
+			"title": "Pedido recebido",
+			"description": "Seu pedido foi registrado. A confirmação do pagamento e o acompanhamento da entrega chegam por e-mail.",
+			"back": "Voltar à loja"
+		}
 	},
 	"terms": {
 		"title": "Termos de Uso",

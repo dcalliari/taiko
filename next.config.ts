@@ -25,8 +25,15 @@ const nextConfig: NextConfig = {
 	// Sem isso o `next dev` cria um AGENTS.md na raiz ao detectar um agente de IA.
 	agentRules: false,
 	images: {
-		// Fotos dos produtos fictícios da loja demonstrativa.
-		remotePatterns: [{ protocol: "https", hostname: "images.unsplash.com" }],
+		remotePatterns: [
+			// Fotos dos produtos fictícios do catálogo provisório da loja.
+			{ protocol: "https", hostname: "images.unsplash.com" },
+			// Fotos dos produtos servidas pelos CDNs da Nuvemshop.
+			{ protocol: "https", hostname: "**.mitiendanube.com" },
+			{ protocol: "https", hostname: "**.tiendanube.com" },
+			{ protocol: "https", hostname: "**.nuvemshop.com.br" },
+			{ protocol: "https", hostname: "d26lpennugtm8s.cloudfront.net" },
+		],
 	},
 	async headers() {
 		return [{ source: "/(.*)", headers: securityHeaders }];

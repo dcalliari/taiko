@@ -1,0 +1,218 @@
+{
+	"provisional": true,
+	"categories": [
+		{
+			"id": "clothing",
+			"name": {
+				"pt": "Vestuário",
+				"ja": "衣類"
+			}
+		},
+		{
+			"id": "accessories",
+			"name": {
+				"pt": "Acessórios",
+				"ja": "アクセサリー"
+			}
+		},
+		{
+			"id": "music",
+			"name": {
+				"pt": "Música",
+				"ja": "音楽"
+			}
+		}
+	],
+	"products": [
+		{
+			"handle": "camiseta-kodon-oficial",
+			"name": {
+				"pt": "Camiseta Kodon Oficial",
+				"ja": "鼓動公式Tシャツ"
+			},
+			"description": {
+				"pt": "Camiseta 100% algodão com estampa exclusiva do Kodon Amazon Taiko.",
+				"ja": "鼓動アマゾン太鼓の限定プリント入り100%コットンTシャツ。"
+			},
+			"category": "clothing",
+			"price": 89.9,
+			"image": "https://images.unsplash.com/photo-1521572163474-6864f9cf17ab?w=400&h=400&fit=crop",
+			"options": [
+				{
+					"pt": "Tamanho",
+					"ja": "サイズ"
+				}
+			],
+			"variants": [
+				{
+					"values": ["P"],
+					"stock": 8
+				},
+				{
+					"values": ["M"],
+					"stock": 12
+				},
+				{
+					"values": ["G"],
+					"stock": 10
+				},
+				{
+					"values": ["GG"],
+					"stock": 4
+				}
+			]
+		},
+		{
+			"handle": "moletom-kodon-premium",
+			"name": {
+				"pt": "Moletom Kodon Premium",
+				"ja": "鼓動プレミアムパーカー"
+			},
+			"description": {
+				"pt": "Moletom confortável com capuz e bordado do logo Kodon.",
+				"ja": "鼓動ロゴ刺繍入りの快適なフード付きパーカー。"
+			},
+			"category": "clothing",
+			"price": 189.9,
+			"image": "https://images.unsplash.com/photo-1556821840-3a63f95609a7?w=400&h=400&fit=crop",
+			"options": [
+				{
+					"pt": "Tamanho",
+					"ja": "サイズ"
+				}
+			],
+			"variants": [
+				{
+					"values": ["P"],
+					"stock": 3
+				},
+				{
+					"values": ["M"],
+					"stock": 6
+				},
+				{
+					"values": ["G"],
+					"stock": 5
+				},
+				{
+					"values": ["GG"],
+					"stock": 0
+				}
+			]
+		},
+		{
+			"handle": "bachi-artesanal",
+			"name": {
+				"pt": "Bachi Artesanal",
+				"ja": "手作りバチ"
+			},
+			"description": {
+				"pt": "Par de baquetas de taiko feitas à mão por artesãos locais.",
+				"ja": "地元の職人が手作りした太鼓用バチのペア。"
+			},
+			"category": "accessories",
+			"price": 149.9,
+			"image": "https://images.unsplash.com/photo-1519892300165-cb5542fb47c7?w=400&h=400&fit=crop",
+			"variants": [
+				{
+					"values": [],
+					"stock": 6
+				}
+			]
+		},
+		{
+			"handle": "cd-ritmos-da-amazonia",
+			"name": {
+				"pt": "CD - Ritmos da Amazônia",
+				"ja": "CD - アマゾンのリズム"
+			},
+			"description": {
+				"pt": "Nosso álbum de estreia com composições originais.",
+				"ja": "オリジナル作品を収録したデビューアルバム。"
+			},
+			"category": "music",
+			"price": 49.9,
+			"image": "https://images.unsplash.com/photo-1614613535308-eb5fbd3d2c17?w=400&h=400&fit=crop"
+		},
+		{
+			"handle": "poster-kodon-art",
+			"name": {
+				"pt": "Pôster Kodon Art",
+				"ja": "鼓動アートポスター"
+			},
+			"description": {
+				"pt": "Pôster artístico em papel de alta qualidade 50x70cm.",
+				"ja": "高品質紙に印刷された50x70cmのアートポスター。"
+			},
+			"category": "accessories",
+			"price": 39.9,
+			"image": "https://images.unsplash.com/photo-1561070791-2526d30994b5?w=400&h=400&fit=crop",
+			"variants": [
+				{
+					"values": [],
+					"stock": 20
+				}
+			]
+		},
+		{
+			"handle": "bone-kodon",
+			"name": {
+				"pt": "Boné Kodon",
+				"ja": "鼓動キャップ"
+			},
+			"description": {
+				"pt": "Boné bordado com ajuste traseiro.",
+				"ja": "アジャスター付き刺繍キャップ。"
+			},
+			"category": "clothing",
+			"price": 59.9,
+			"image": "https://images.unsplash.com/photo-1588850561407-ed78c282e89b?w=400&h=400&fit=crop",
+			"variants": [
+				{
+					"values": [],
+					"stock": 15
+				}
+			]
+		},
+		{
+			"handle": "ecobag-kodon",
+			"name": {
+				"pt": "Ecobag Kodon",
+				"ja": "鼓動エコバッグ"
+			},
+			"description": {
+				"pt": "Bolsa ecológica de algodão com estampa artística.",
+				"ja": "アートプリント入りコットンエコバッグ。"
+			},
+			"category": "accessories",
+			"price": 45.9,
+			"image": "https://images.unsplash.com/photo-1597633125097-5a9ae3a30d1a?w=400&h=400&fit=crop",
+			"variants": [
+				{
+					"values": [],
+					"stock": 25
+				}
+			]
+		},
+		{
+			"handle": "vinil-edicao-limitada",
+			"name": {
+				"pt": "Vinil - Edição Limitada",
+				"ja": "レコード - 限定版"
+			},
+			"description": {
+				"pt": "Vinil exclusivo com arte de capa especial para colecionadores.",
+				"ja": "コレクター向け特別ジャケットアート付き限定レコード。"
+			},
+			"category": "music",
+			"price": 129.9,
+			"image": "https://images.unsplash.com/photo-1539375665275-f9de415ef9ac?w=400&h=400&fit=crop",
+			"variants": [
+				{
+					"values": [],
+					"stock": 3
+				}
+			]
+		}
+	]
+}
