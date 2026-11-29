@@ -1,5 +1,5 @@
 import { createHash, randomBytes } from "node:crypto";
-import { and, desc, eq, isNull, lt, sql } from "drizzle-orm";
+import { and, desc, eq, inArray, isNull, sql } from "drizzle-orm";
 import { z } from "zod";
 import type { Database } from "@/db";
 import { enrollment, invite, turma, user } from "@/db/schema";
@@ -84,11 +84,11 @@ const emailsSchema = z
  * Um convite de uso único por endereço, entregue por `deliver`. Convidar o
  * mesmo endereço de novo substitui o convite que ele ainda não usou, mas só
  * depois que a mensagem nova saiu: enquanto ela não chega, o link anterior
- * continua valendo. Só os convites mais antigos que o entregue são
- * substituídos, para que dois envios simultâneos ao mesmo endereço nunca se
- * cancelem um ao outro. A primeira falha de entrega encerra o lote: o convite que
- * não saiu é cancelado, porque ninguém conhece o token dele, e os endereços
- * restantes voltam em `undelivered`.
+ * continua valendo. Só são substituídos os convites que já existiam antes de
+ * o novo ser criado, para que dois envios simultâneos ao mesmo endereço nunca
+ * se cancelem um ao outro. A primeira falha de entrega encerra o lote: o
+ * convite que não saiu é cancelado, porque ninguém conhece o token dele, e os
+ * endereços restantes voltam em `undelivered`.
  */
 export async function sendEmailInvites(
 	db: Database,
@@ -104,6 +104,18 @@ export async function sendEmailInvites(
 	for (const email of emails) {
 		const token = generateToken();
 		const now = new Date();
+		const previous = await db
+			.select({ id: invite.id })
+			.from(invite)
+			.where(
+				and(
+					eq(invite.turmaId, turmaId),
+					eq(invite.kind, "email"),
+					eq(invite.email, email),
+					isNull(invite.revokedAt),
+					eq(invite.uses, 0),
+				),
+			);
 		const [record] = await db
 			.insert(invite)
 			.values({
@@ -125,19 +137,21 @@ export async function sendEmailInvites(
 				.where(eq(invite.id, record.id));
 			return { sent, undelivered: emails.slice(sent.length) };
 		}
-		await db
-			.update(invite)
-			.set({ revokedAt: now })
-			.where(
-				and(
-					eq(invite.turmaId, turmaId),
-					eq(invite.kind, "email"),
-					eq(invite.email, email),
-					lt(invite.createdAt, record.createdAt),
-					isNull(invite.revokedAt),
-					eq(invite.uses, 0),
-				),
-			);
+		if (previous.length > 0) {
+			await db
+				.update(invite)
+				.set({ revokedAt: now })
+				.where(
+					and(
+						inArray(
+							invite.id,
+							previous.map((older) => older.id),
+						),
+						isNull(invite.revokedAt),
+						eq(invite.uses, 0),
+					),
+				);
+		}
 		sent.push(created);
 	}
 	return { sent, undelivered: [] };
