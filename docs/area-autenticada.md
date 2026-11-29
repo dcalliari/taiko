@@ -61,9 +61,9 @@ A alternativa mais fechada (cada instrutor só vê o que é seu) é trocar `canB
 
 A turma é do instrutor que a criou. Há dois tipos de convite, na mesma tabela:
 
-| Tipo    | Vale para               | Validade | Como chega                                         |
-| ------- | ----------------------- | -------- | -------------------------------------------------- |
-| `link`  | quantas pessoas abrirem | 30 dias  | o instrutor copia o link na hora em que o gera     |
+| Tipo    | Vale para                       | Validade | Como chega                                         |
+| ------- | ------------------------------- | -------- | -------------------------------------------------- |
+| `link`  | quantas pessoas abrirem         | 30 dias  | o instrutor copia o link na hora em que o gera     |
 | `email` | a conta daquele e-mail, uma vez | 14 dias  | o site envia a mensagem para cada endereço listado |
 
 O banco guarda só o hash do token. O link aparece uma única vez, quando é criado, e não dá para recuperá-lo depois: se for perdido, gera-se outro. Convidar de novo o mesmo e-mail cancela o convite anterior que ainda não foi usado, mas só depois que a mensagem nova foi enviada. Se o envio falhar no meio de uma lista, os convites já entregues continuam valendo, o que falhou é cancelado, os endereços restantes ficam sem convite novo (e com o anterior, se tinham) e o instrutor vê quais foram. Qualquer convite pode ser revogado.
