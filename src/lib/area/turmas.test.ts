@@ -13,12 +13,12 @@ import {
 } from "./errors";
 import {
 	acceptInvite,
-	createEmailInvites,
 	createLinkInvite,
 	inviteState,
 	listInvites,
 	lookupInvite,
 	revokeInvite,
+	sendEmailInvites,
 } from "./invites";
 import { createTestUser } from "./testing";
 import {
@@ -53,6 +53,18 @@ beforeAll(async () => {
 afterAll(async () => {
 	await close();
 });
+
+/** Envia os convites por e-mail com uma entrega que sempre dá certo. */
+async function inviteByEmail(who: Actor, turmaId: string, emails: string[]) {
+	const { sent } = await sendEmailInvites(
+		db,
+		who,
+		turmaId,
+		emails,
+		async () => {},
+	);
+	return sent;
+}
 
 async function enroll(turmaId: string, who: Actor) {
 	const { token } = await createLinkInvite(db, instructor, turmaId);
@@ -251,7 +263,7 @@ describe("convites", () => {
 				createLinkInvite(db, intruder, created.id),
 			).rejects.toBeInstanceOf(AccessDeniedError);
 			await expect(
-				createEmailInvites(db, intruder, created.id, ["a@teste.local"]),
+				inviteByEmail(intruder, created.id, ["a@teste.local"]),
 			).rejects.toBeInstanceOf(AccessDeniedError);
 			await expect(
 				listInvites(db, intruder, created.id),
@@ -305,7 +317,7 @@ describe("convites", () => {
 
 	it("o convite por e-mail se gasta no primeiro uso", async () => {
 		const created = await createTurma(db, instructor, { name: "Por e-mail" });
-		const [emailInvite] = await createEmailInvites(db, instructor, created.id, [
+		const [emailInvite] = await inviteByEmail(instructor, created.id, [
 			`  ${student.email.toUpperCase()} `,
 		]);
 		expect(emailInvite.email).toBe(student.email);
@@ -326,7 +338,7 @@ describe("convites", () => {
 			.update(user)
 			.set({ email: invited.email.toUpperCase() })
 			.where(eq(user.id, invited.id));
-		const [emailInvite] = await createEmailInvites(db, instructor, created.id, [
+		const [emailInvite] = await inviteByEmail(instructor, created.id, [
 			invited.email,
 		]);
 
@@ -350,11 +362,11 @@ describe("convites", () => {
 
 	it("convidar o mesmo endereço de novo substitui o convite não usado", async () => {
 		const created = await createTurma(db, instructor, { name: "Reenvio" });
-		const [first] = await createEmailInvites(db, instructor, created.id, [
+		const [first] = await inviteByEmail(instructor, created.id, [
 			student.email,
 			student.email,
 		]);
-		const [second] = await createEmailInvites(db, instructor, created.id, [
+		const [second] = await inviteByEmail(instructor, created.id, [
 			student.email,
 		]);
 
@@ -367,17 +379,59 @@ describe("convites", () => {
 		});
 	});
 
+	it("a falha de envio no meio do lote só cancela o que não foi entregue", async () => {
+		const created = await createTurma(db, instructor, { name: "Lote" });
+		const [ana, bia, caio] = ["ana", "bia", "caio"].map(
+			(name) => `${name}-lote@teste.local`,
+		);
+		const [biaBefore, caioBefore] = await inviteByEmail(
+			instructor,
+			created.id,
+			[bia, caio],
+		);
+
+		const attempted: string[] = [];
+		const { sent, undelivered } = await sendEmailInvites(
+			db,
+			instructor,
+			created.id,
+			[ana, bia, caio],
+			async (emailInvite) => {
+				attempted.push(emailInvite.email as string);
+				if (emailInvite.email === bia) throw new Error("provedor fora do ar");
+			},
+		);
+
+		expect(attempted).toEqual([ana, bia]);
+		expect(sent.map((emailInvite) => emailInvite.email)).toEqual([ana]);
+		expect(undelivered).toEqual([bia, caio]);
+		expect((await lookupInvite(db, sent[0].token))?.state).toBe("valid");
+		expect((await lookupInvite(db, biaBefore.token))?.state).toBe("valid");
+		expect((await lookupInvite(db, caioBefore.token))?.state).toBe("valid");
+
+		const states = (await listInvites(db, instructor, created.id)).map(
+			(summary) => `${summary.email} ${summary.state}`,
+		);
+		expect(states.sort()).toEqual(
+			[
+				`${ana} valid`,
+				`${bia} revoked`,
+				`${bia} valid`,
+				`${caio} valid`,
+			].sort(),
+		);
+	});
+
 	it("recusa lista de endereços malformada, vazia ou grande demais", async () => {
 		const created = await createTurma(db, instructor, { name: "Listas" });
 		await expect(
-			createEmailInvites(db, instructor, created.id, ["nao-e-email"]),
+			inviteByEmail(instructor, created.id, ["nao-e-email"]),
 		).rejects.toBeInstanceOf(InvalidInputError);
 		await expect(
-			createEmailInvites(db, instructor, created.id, []),
+			inviteByEmail(instructor, created.id, []),
 		).rejects.toBeInstanceOf(InvalidInputError);
 		await expect(
-			createEmailInvites(
-				db,
+			inviteByEmail(
 				instructor,
 				created.id,
 				Array.from({ length: 51 }, (_, i) => `a${i}@teste.local`),

@@ -1,5 +1,5 @@
 import { createHash, randomBytes } from "node:crypto";
-import { and, desc, eq, inArray, isNull, sql } from "drizzle-orm";
+import { and, desc, eq, isNull, ne, sql } from "drizzle-orm";
 import { z } from "zod";
 import type { Database } from "@/db";
 import { enrollment, invite, turma, user } from "@/db/schema";
@@ -81,51 +81,64 @@ const emailsSchema = z
 	.transform((emails) => [...new Set(emails)]);
 
 /**
- * Um convite de uso único por endereço. Convidar o mesmo endereço de novo
- * substitui o convite que ele ainda não usou: só o e-mail mais recente vale.
+ * Um convite de uso único por endereço, entregue por `deliver`. Convidar o
+ * mesmo endereço de novo substitui o convite que ele ainda não usou, mas só
+ * depois que a mensagem nova saiu: enquanto ela não chega, o link anterior
+ * continua valendo. A primeira falha de entrega encerra o lote: o convite que
+ * não saiu é cancelado, porque ninguém conhece o token dele, e os endereços
+ * restantes voltam em `undelivered`.
  */
-export async function createEmailInvites(
+export async function sendEmailInvites(
 	db: Database,
 	actor: Actor,
 	turmaId: string,
 	input: unknown,
-): Promise<CreatedInvite[]> {
+	deliver: (created: CreatedInvite) => Promise<void>,
+): Promise<{ sent: CreatedInvite[]; undelivered: string[] }> {
 	ensure(canManageTurma(actor, await loadTurma(db, turmaId)));
 	const emails = validate(emailsSchema, input);
-	const now = new Date();
-	const tokens = new Map(emails.map((email) => [email, generateToken()]));
+	const sent: CreatedInvite[] = [];
 
-	return db.transaction(async (tx) => {
-		await tx
+	for (const email of emails) {
+		const token = generateToken();
+		const now = new Date();
+		const [record] = await db
+			.insert(invite)
+			.values({
+				turmaId,
+				kind: "email",
+				email,
+				tokenHash: hashToken(token),
+				createdById: actor.id,
+				expiresAt: daysFrom(now, EMAIL_INVITE_VALID_DAYS),
+			})
+			.returning();
+		const created = { ...record, token };
+		try {
+			await deliver(created);
+		} catch {
+			await db
+				.update(invite)
+				.set({ revokedAt: now })
+				.where(eq(invite.id, record.id));
+			return { sent, undelivered: emails.slice(sent.length) };
+		}
+		await db
 			.update(invite)
 			.set({ revokedAt: now })
 			.where(
 				and(
 					eq(invite.turmaId, turmaId),
 					eq(invite.kind, "email"),
-					inArray(invite.email, emails),
+					eq(invite.email, email),
+					ne(invite.id, record.id),
 					isNull(invite.revokedAt),
 					eq(invite.uses, 0),
 				),
 			);
-		const created = await tx
-			.insert(invite)
-			.values(
-				emails.map((email) => ({
-					turmaId,
-					kind: "email" as const,
-					email,
-					tokenHash: hashToken(tokens.get(email) as string),
-					createdById: actor.id,
-					expiresAt: daysFrom(now, EMAIL_INVITE_VALID_DAYS),
-				})),
-			)
-			.returning();
-		return created.map((record) => ({
-			...record,
-			token: tokens.get(record.email as string) as string,
-		}));
-	});
+		sent.push(created);
+	}
+	return { sent, undelivered: [] };
 }
 
 export type InviteSummary = {

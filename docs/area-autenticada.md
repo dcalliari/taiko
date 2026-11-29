@@ -66,7 +66,7 @@ A turma é do instrutor que a criou. Há dois tipos de convite, na mesma tabela:
 | `link`  | quantas pessoas abrirem | 30 dias  | o instrutor copia o link na hora em que o gera     |
 | `email` | a conta daquele e-mail, uma vez | 14 dias  | o site envia a mensagem para cada endereço listado |
 
-O banco guarda só o hash do token. O link aparece uma única vez, quando é criado, e não dá para recuperá-lo depois: se for perdido, gera-se outro. Convidar de novo o mesmo e-mail cancela o convite anterior que ainda não foi usado. Qualquer convite pode ser revogado.
+O banco guarda só o hash do token. O link aparece uma única vez, quando é criado, e não dá para recuperá-lo depois: se for perdido, gera-se outro. Convidar de novo o mesmo e-mail cancela o convite anterior que ainda não foi usado, mas só depois que a mensagem nova foi enviada. Se o envio falhar no meio de uma lista, os convites já entregues continuam valendo, o que falhou é cancelado, os endereços restantes ficam sem convite novo (e com o anterior, se tinham) e o instrutor vê quais foram. Qualquer convite pode ser revogado.
 
 O convite por e-mail só é aceito pela conta cujo e-mail é o endereço convidado (maiúsculas e minúsculas não contam). Se o link for repassado, quem o abrir com outra conta vê o aviso de que o convite é de outro e-mail e não entra na turma. O aviso traz um botão que encerra a sessão e volta ao mesmo convite, de onde a pessoa entra ou cria a conta do endereço convidado. O convite por link não tem destinatário: vale para quem o tiver.
 
@@ -168,7 +168,7 @@ O site envia três mensagens: confirmação de conta, redefinição de senha e c
 **O envio real ainda não está ligado.** O que existe hoje:
 
 - Em desenvolvimento, as mensagens saem no console do servidor, com os links.
-- Em produção, sem provedor, nada é enviado: o cadastro e o pedido de redefinição de senha respondem que o envio de e-mail não está configurado, e o convite por e-mail é cancelado com aviso. O convite por link continua funcionando, mas ninguém consegue criar conta, porque a conta depende da confirmação por e-mail.
+- Em produção, sem provedor, nada é enviado: o cadastro e o pedido de redefinição de senha respondem que o envio de e-mail não está configurado, e o convite por e-mail é cancelado com aviso (um convite anterior do mesmo endereço continua valendo). O convite por link continua funcionando, mas ninguém consegue criar conta, porque a conta depende da confirmação por e-mail.
 
 `EMAIL_TRANSPORT=console` em produção faz as mensagens saírem no log do servidor. Serve para um teste controlado, não para uso real: os links de confirmação e de redefinição ficam visíveis a quem lê o log.
 
@@ -178,7 +178,7 @@ Para ligar um provedor (Resend, Amazon SES, Postmark, SMTP):
 2. Em `src/env.ts`, acrescente o nome do provedor às opções de `EMAIL_TRANSPORT` e as variáveis dele (chave de API, remetente). Documente no `.env.example`.
 3. No provedor, verifique o domínio do remetente (SPF e DKIM), senão as mensagens caem no spam.
 
-O `send` deve lançar erro quando o provedor recusar a mensagem. No convite por e-mail a falha cancela os convites e avisa o instrutor. Na confirmação de conta e na redefinição de senha a biblioteca envia em segundo plano: a falha aparece só no log do servidor (`Failed to run background task`), então vale monitorar essa linha.
+O `send` deve lançar erro quando o provedor recusar a mensagem. No convite por e-mail a falha cancela só o convite que não saiu, encerra o lote e mostra ao instrutor os endereços que ficaram sem convite novo. Na confirmação de conta e na redefinição de senha a biblioteca envia em segundo plano: a falha aparece só no log do servidor (`Failed to run background task`), então vale monitorar essa linha.
 
 ### Limite de tentativas
 

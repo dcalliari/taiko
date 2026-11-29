@@ -537,7 +537,7 @@
 			"invalid": "Confira os campos e tente de novo.",
 			"noChanges": "Não há alterações para publicar.",
 			"generic": "Não foi possível concluir. Tente de novo.",
-			"emailFailed": "Não foi possível enviar os e-mails. Os convites foram cancelados.",
+			"emailFailed": "{sent, plural, =0 {Nenhum convite foi enviado.} one {# convite enviado.} other {# convites enviados.}} O envio falhou e estes endereços ficaram sem convite novo: {emails}.",
 			"source": "A ficha tem problemas:"
 		},
 		"home": {

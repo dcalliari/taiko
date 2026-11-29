@@ -9,10 +9,10 @@ import {
 	unpublishFicharioFromTurma,
 } from "@/lib/area/ficharios";
 import {
-	createEmailInvites,
 	createLinkInvite,
 	EMAIL_INVITE_VALID_DAYS,
 	revokeInvite,
+	sendEmailInvites,
 } from "@/lib/area/invites";
 import {
 	createTurma,
@@ -116,31 +116,39 @@ export async function sendEmailInvitesAction(
 
 	try {
 		const turma = await getTurma(db, actor, turmaId);
-		const invites = await createEmailInvites(db, actor, turmaId, emails);
 		const locale = await getLocale();
-		try {
-			for (const invite of invites) {
-				await emailTransport.send({
-					to: invite.email as string,
-					...inviteEmail(locale, {
-						turmaName: turma.name,
-						instructorName: turma.instructorName,
-						url: await absoluteLocalizedUrl(`/convite/${invite.token}`),
-						validDays: EMAIL_INVITE_VALID_DAYS,
-					}),
-				});
-			}
-		} catch (error) {
-			// Um convite cujo e-mail não saiu tem um token que ninguém conhece:
-			// melhor cancelar todos e avisar do que deixar a lista mentindo.
-			console.error("Convites por e-mail: falha no envio", error);
-			for (const invite of invites) {
-				await revokeInvite(db, actor, turmaId, invite.id);
-			}
-			return { error: t("errors.emailFailed") };
-		}
+		const { sent, undelivered } = await sendEmailInvites(
+			db,
+			actor,
+			turmaId,
+			emails,
+			async (invite) => {
+				try {
+					await emailTransport.send({
+						to: invite.email as string,
+						...inviteEmail(locale, {
+							turmaName: turma.name,
+							instructorName: turma.instructorName,
+							url: await absoluteLocalizedUrl(`/convite/${invite.token}`),
+							validDays: EMAIL_INVITE_VALID_DAYS,
+						}),
+					});
+				} catch (error) {
+					console.error("Convites por e-mail: falha no envio", error);
+					throw error;
+				}
+			},
+		);
 		refresh();
-		return { message: t("turma.invitesSent", { count: invites.length }) };
+		if (undelivered.length > 0) {
+			return {
+				error: t("errors.emailFailed", {
+					sent: sent.length,
+					emails: undelivered.join(", "),
+				}),
+			};
+		}
+		return { message: t("turma.invitesSent", { count: sent.length }) };
 	} catch (error) {
 		return areaFailure(error);
 	}
