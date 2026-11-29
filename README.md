@@ -34,21 +34,22 @@ ajuste `DATABASE_URL` no `.env.local`.
 
 ## Scripts
 
-| Script                | O que faz                                                   |
-| --------------------- | ----------------------------------------------------------- |
-| `npm run dev`         | Servidor de desenvolvimento                                 |
-| `npm run build`       | Build de produção                                           |
-| `npm run start`       | Serve o build de produção                                   |
-| `npm run lint`        | Biome: lint, formatação e ordem dos imports                 |
-| `npm run format`      | Aplica as correções automáticas do Biome                    |
-| `npm run typecheck`   | Gera os tipos de rota do Next e roda o `tsc`                |
-| `npm test`            | Testes de unidade (Vitest)                                  |
-| `npm run test:e2e`    | Fluxos no navegador (Playwright) contra o build de produção |
-| `npm run db:up`       | Sobe o Postgres local                                       |
-| `npm run db:down`     | Para o Postgres local                                       |
-| `npm run db:generate` | Gera uma migration a partir das mudanças no schema          |
-| `npm run db:migrate`  | Aplica as migrations pendentes                              |
-| `npm run db:studio`   | Abre o Drizzle Studio                                       |
+| Script                       | O que faz                                                   |
+| ---------------------------- | ----------------------------------------------------------- |
+| `npm run dev`                | Servidor de desenvolvimento                                 |
+| `npm run build`              | Build de produção                                           |
+| `npm run start`              | Serve o build de produção                                   |
+| `npm run lint`               | Biome: lint, formatação e ordem dos imports                 |
+| `npm run format`             | Aplica as correções automáticas do Biome                    |
+| `npm run typecheck`          | Gera os tipos de rota do Next e roda o `tsc`                |
+| `npm test`                   | Testes de unidade (Vitest)                                  |
+| `npm run test:e2e`           | Fluxos no navegador (Playwright) contra o build de produção |
+| `npm run db:up`              | Sobe o Postgres local                                       |
+| `npm run db:down`            | Para o Postgres local                                       |
+| `npm run db:generate`        | Gera uma migration a partir das mudanças no schema          |
+| `npm run db:migrate`         | Aplica as migrations pendentes                              |
+| `npm run db:studio`          | Abre o Drizzle Studio                                       |
+| `npm run nuvemshop:webhooks` | Registra os webhooks da loja na Nuvemshop                   |
 
 ## Variáveis de ambiente
 
@@ -60,8 +61,19 @@ o build e a inicialização com uma mensagem dizendo qual variável falhou.
 | `NEXT_PUBLIC_SITE_URL` | cliente  | URL pública do site, sem barra final. Base de canonical, sitemap e Open Graph. Entra no bundle no build: mudar o domínio exige novo build. |
 | `DATABASE_URL`         | servidor | String de conexão do Postgres.                                                                                                             |
 
+As variáveis `NUVEMSHOP_*` ligam a loja real e são todas opcionais: sem elas a
+loja roda em modo MOCK, com um catálogo provisório. Estão descritas em
+[docs/nuvemshop.md](docs/nuvemshop.md).
+
 Para acrescentar uma variável: declare em `src/env.ts`, documente em
 `.env.example` e leia sempre de `env`, nunca de `process.env`.
+
+## Loja
+
+A loja vende pela Nuvemshop: catálogo e estoque vêm da API, o carrinho é do
+site e o pagamento acontece no checkout hospedado da Nuvemshop. O passo a passo
+para criar o app, instalar na loja e configurar variáveis e webhooks está em
+[docs/nuvemshop.md](docs/nuvemshop.md).
 
 ## Estrutura
 
@@ -71,13 +83,16 @@ src/
     [locale]/            layout raiz (html, fontes, provedores), 404 e erro
       (site)/            páginas públicas, com cabeçalho e rodapé
         page.tsx         página inicial
-        loja/page.tsx    loja
+        loja/            loja: vitrine, produto, checkout e pedido confirmado
     api/health/          verificação de saúde (aplicação + banco)
+    api/nuvemshop/       instalação do app e webhooks da Nuvemshop
+    api/loja/checkout/   entrega do carrinho ao checkout hospedado
     robots.ts, sitemap.ts
   components/            componentes de interface (ui/ tem as peças genéricas)
   db/                    conexão, schema e banco de teste
   i18n/                  rotas, navegação e textos (locales/pt.json, ja.json)
-  lib/                   utilitários (seo, security/csp)
+  lib/                   utilitários (seo, security/csp) e a loja (nuvemshop,
+                         storefront, cart)
     notacao/             motor das fichas de taiko (ver docs/notacao.md)
   env.ts                 variáveis de ambiente validadas
   proxy.ts               idioma da requisição e Content-Security-Policy
@@ -120,9 +135,10 @@ npm run test:e2e     # precisa do Postgres no ar e migrado
 ```
 
 Os testes de fluxo fazem o build de produção, sobem o servidor na porta 3210
-(`E2E_PORT` muda) e cobrem: página inicial em pt e ja, troca de idioma, loja e
-carrinho, 404, cabeçalhos de segurança, CSP, sitemap, verificação de saúde e
-acessibilidade (axe, WCAG 2.1 AA).
+(`E2E_PORT` muda) e cobrem: página inicial em pt e ja, troca de idioma, loja
+(vitrine, produto, carrinho e checkout), 404, cabeçalhos de segurança, CSP,
+sitemap, verificação de saúde e acessibilidade (axe, WCAG 2.1 AA). A loja roda
+sempre em modo MOCK nesses testes, mesmo com a loja real no `.env.local`.
 
 ## Segurança
 
@@ -146,7 +162,8 @@ as variáveis de ambiente acima.
 2. Crie um Postgres (Neon pelo Marketplace da Vercel, Supabase ou outro) e copie
    a string de conexão.
 3. Em Settings > Environment Variables, defina `NEXT_PUBLIC_SITE_URL` (domínio
-   final, com `https://`) e `DATABASE_URL`.
+   final, com `https://`) e `DATABASE_URL`. Para a loja real, também as
+   variáveis `NUVEMSHOP_*` de [docs/nuvemshop.md](docs/nuvemshop.md).
 4. Em Settings > Build and Deployment, use como Build Command
    `npm run db:migrate && npm run build`, para aplicar as migrations a cada deploy.
 5. Aponte o domínio e confira `https://seu-dominio/api/health`.
