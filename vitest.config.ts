@@ -13,13 +13,14 @@ export default defineConfig({
 		// Subir um Postgres em memória e aplicar todas as migrations leva
 		// segundos quando vários arquivos fazem isso em paralelo; os 5 s padrão
 		// estouram em máquinas carregadas e no CI.
-		testTimeout: 30_000,
-		hookTimeout: 30_000,
+		testTimeout: 60_000,
+		hookTimeout: 60_000,
 		// Valores fixos para src/env.ts; testes de unidade nunca abrem conexão
 		// com este banco (use createTestDatabase de src/db/testing.ts).
 		env: {
 			NEXT_PUBLIC_SITE_URL: "https://kodon.test",
 			DATABASE_URL: "postgres://taiko@localhost:5432/taiko_test",
+			BETTER_AUTH_SECRET: "segredo-so-dos-testes-de-unidade-0123456789",
 		},
 		server: {
 			deps: {
