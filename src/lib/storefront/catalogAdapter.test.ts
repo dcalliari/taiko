@@ -68,6 +68,14 @@ describe("htmlToText", () => {
 		expect(text).not.toMatch(/[<>]/);
 	});
 
+	it("descarta o conteúdo de style, script e comentários", () => {
+		expect(
+			htmlToText(
+				'<style type="text/css">p{margin:0}</style><!--[if gte mso 9]><xml>Normal</xml><![endif]--><p>Camiseta</p><SCRIPT>x()</SCRIPT >',
+			),
+		).toBe("Camiseta");
+	});
+
 	it("decodifica as entidades tipográficas do editor", () => {
 		expect(htmlToText("Kodon &mdash; &ldquo;taiko&rdquo;&hellip;")).toBe(
 			"Kodon \u2014 \u201Ctaiko\u201D\u2026",

@@ -188,12 +188,15 @@ function decodeEntities(text: string): string {
 }
 
 /**
- * HTML da API para texto: fim de bloco e <br> viram quebra de linha, as tags
- * caem e as entidades são decodificadas (o editor grava acentos como &atilde;
- * etc.). O resultado é renderizado como texto, nunca como marcação.
+ * HTML da API para texto: <style>, <script> e comentários caem com o conteúdo,
+ * fim de bloco e <br> viram quebra de linha, as demais tags caem e as
+ * entidades são decodificadas (o editor grava acentos como &atilde; etc.). O
+ * resultado é renderizado como texto, nunca como marcação.
  */
 export function htmlToText(html: string): string {
 	const text = html
+		.replace(/<(style|script)\b[^>]*>[\s\S]*?<\/\1\s*>/gi, "")
+		.replace(/<!--[\s\S]*?-->/g, "")
 		.replace(/<(?:br|\/p|\/div|\/li|\/h[1-6])[^>]*>/gi, "\n")
 		.replace(/<[^>]+>/g, "");
 	return decodeEntities(text)
