@@ -33,6 +33,7 @@ import {
 import { db } from "@/db";
 import { Link } from "@/i18n/navigation";
 import { canBrowseLibrary } from "@/lib/area/authorization";
+import { FICHA_TEMPLATES } from "@/lib/area/ficha-templates";
 import {
 	type FicharioFicha,
 	getFichario,
@@ -298,6 +299,17 @@ export default async function FicharioPage({ params }: Props) {
 							required
 							className="min-w-0 flex-1"
 						/>
+						<SelectField
+							label={t("fichario.template")}
+							name="template"
+							defaultValue="blank"
+						>
+							{FICHA_TEMPLATES.map((template) => (
+								<option key={template} value={template}>
+									{t(`fichario.templates.${template}`)}
+								</option>
+							))}
+						</SelectField>
 						<SubmitButton className={buttonPrimary}>
 							{t("fichario.createFicha")}
 						</SubmitButton>

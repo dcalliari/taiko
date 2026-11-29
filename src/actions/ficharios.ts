@@ -82,6 +82,8 @@ export async function createFichaAction(
 	try {
 		({ id: fichaId } = await createFicha(db, actor, ficharioId, {
 			title: field(formData, "title"),
+			// Sem o campo (formulário antigo em cache), a ficha nasce em branco.
+			template: field(formData, "template") || undefined,
 		}));
 	} catch (error) {
 		return areaFailure(error);
@@ -166,7 +168,8 @@ export async function saveFichaAction(
 	const t = await getTranslations("area");
 	const parsed = sourceToContent(field(formData, "source"));
 	if (!parsed.ok) {
-		return { error: `${t("errors.source")} ${parsed.issues.join(" ")}` };
+		const issues = parsed.issues.map((issue) => t("ficha.issueLine", issue));
+		return { error: `${t("errors.source")} ${issues.join(" ")}` };
 	}
 
 	try {

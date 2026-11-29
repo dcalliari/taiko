@@ -4,9 +4,14 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { Database } from "@/db";
 import { ficha, fichaVersion, progress, user } from "@/db/schema";
 import { createTestDatabase } from "@/db/testing";
+import { miyake as miyakeSong } from "@/lib/notacao/musicas";
 import type { Actor } from "./authorization";
 import { AccessDeniedError, InvalidInputError, NotFoundError } from "./errors";
-import { contentToSource, sourceToContent } from "./ficha-content";
+import {
+	contentToSource,
+	type FichaContent,
+	sourceToContent,
+} from "./ficha-content";
 import {
 	createFichario,
 	deleteFichario,
@@ -58,6 +63,15 @@ afterAll(async () => {
 	await close();
 });
 
+/** Uma ficha mínima no formato do motor de notação: uma seção, uma frase. */
+function song(title: string, phrase = "DON KON DON KON"): FichaContent {
+	const parsed = sourceToContent(`título: ${title}\n\n[A]\n1: ${phrase}\n`);
+	if (!parsed.ok) {
+		throw new Error(parsed.issues.map((issue) => issue.message).join("; "));
+	}
+	return parsed.content;
+}
+
 /**
  * Um fichário da instrutora com uma ficha publicada (Miyake) e um rascunho
  * (Buchi Awase), publicado em uma turma dela em que a aluna está matriculada.
@@ -67,10 +81,7 @@ async function buildScenario() {
 	const miyake = await createFicha(db, instructor, binder.id, {
 		title: "Miyake",
 	});
-	await saveDraft(db, instructor, miyake.id, {
-		title: "Miyake",
-		body: "DON KON DON KON",
-	});
+	await saveDraft(db, instructor, miyake.id, song("Miyake"));
 	await publishVersion(db, instructor, miyake.id);
 	const draft = await createFicha(db, instructor, binder.id, {
 		title: "Buchi Awase",
@@ -84,28 +95,72 @@ async function buildScenario() {
 	return { binder, miyake, draft, oficina };
 }
 
-describe("conteúdo provisório da ficha", () => {
-	it("vai e volta entre conteúdo e texto do editor", () => {
-		const content = { title: "Miyake", body: "DON KON\nDON DON" };
-		expect(sourceToContent(contentToSource(content))).toEqual({
-			ok: true,
-			content,
+describe("conteúdo da ficha", () => {
+	it("vai e volta entre o modelo e o texto do editor", () => {
+		for (const content of [song("Miyake", "DONKON (HA!) >DON _"), miyakeSong]) {
+			expect(sourceToContent(contentToSource(content))).toEqual({
+				ok: true,
+				content,
+				warnings: [],
+			});
+		}
+	});
+
+	it("aponta a linha de cada problema do texto", () => {
+		const result = sourceToContent(
+			"título: Miyake\n\n[A]\n1: DON:x\n\nsequência: A > B\n",
+		);
+		expect(result).toEqual({
+			ok: false,
+			issues: [
+				expect.objectContaining({ line: 4 }),
+				expect.objectContaining({
+					line: 6,
+					message: 'a sequência cita a seção "B", que não existe (seções: A)',
+				}),
+			],
 		});
 	});
 
-	it("aceita o título sem acento e com espaços", () => {
-		expect(sourceToContent("  Titulo :  Ichigo  \r\nDON")).toEqual({
-			ok: true,
-			content: { title: "Ichigo", body: "DON" },
-		});
-	});
-
-	it("explica quando falta a linha do título", () => {
-		for (const source of ["", "DON KON", "título:   \nDON"]) {
+	it("explica quando falta o título", () => {
+		for (const source of ["", "DON KON", "bpm: 100\n\n[A]\n1: DON"]) {
 			const result = sourceToContent(source);
 			expect(result.ok).toBe(false);
-			if (!result.ok) expect(result.issues[0]).toContain("título:");
+			if (!result.ok) {
+				expect(result.issues.map((issue) => issue.message)).toContain(
+					"falta o título (título: nome da música)",
+				);
+			}
 		}
+	});
+
+	it("avisa de uma sílaba desconhecida sem impedir de salvar", () => {
+		const result = sourceToContent("título: Nova\n\n[A]\n1: DON BLA\n");
+		expect(result.ok).toBe(true);
+		if (result.ok) {
+			expect(result.warnings).toEqual([
+				expect.objectContaining({
+					line: 4,
+					message: expect.stringContaining('"bla"'),
+				}),
+			]);
+		}
+	});
+
+	it("recusa título e ficha grandes demais", () => {
+		const longTitle = sourceToContent(`título: ${"x".repeat(201)}\n`);
+		expect(longTitle).toMatchObject({
+			ok: false,
+			issues: [{ message: "o título não pode passar de 200 caracteres" }],
+		});
+
+		const longSheet = sourceToContent(
+			`título: Longa\n\n[A]\n${"1: DON KON DON KON\n".repeat(3000)}`,
+		);
+		expect(longSheet).toMatchObject({
+			ok: false,
+			issues: [{ message: "a ficha não pode passar de 50000 caracteres" }],
+		});
 	});
 });
 
@@ -212,10 +267,12 @@ describe("biblioteca compartilhada", () => {
 
 	it("o título novo de um rascunho não vaza para os leitores", async () => {
 		const { binder, miyake } = await buildScenario();
-		await saveDraft(db, instructor, miyake.id, {
-			title: "Miyake (arranjo secreto)",
-			body: "DON",
-		});
+		await saveDraft(
+			db,
+			instructor,
+			miyake.id,
+			song("Miyake (arranjo secreto)", "DON"),
+		);
 
 		const ofColleague = await getFichario(db, otherInstructor, binder.id);
 		expect(ofColleague.fichas[0].title).toBe("Miyake");
@@ -387,6 +444,40 @@ describe("publicação em turmas", () => {
 	});
 });
 
+describe("fichas: criação", () => {
+	it("nasce em branco, só com o título", async () => {
+		const { binder } = await buildScenario();
+		const created = await createFicha(db, instructor, binder.id, {
+			title: " Nova ",
+		});
+		expect(created).toMatchObject({ title: "Nova", currentVersion: 0 });
+		expect(contentToSource(created.draft)).toBe("título: Nova\nbpm: 100\n");
+	});
+
+	it("pode partir de uma música que o motor de notação já traz", async () => {
+		const { binder } = await buildScenario();
+		const created = await createFicha(db, instructor, binder.id, {
+			title: "Miyake da oficina",
+			template: "miyake",
+		});
+		expect(created.title).toBe("Miyake da oficina");
+		expect(created.draft).toEqual({
+			...miyakeSong,
+			title: "Miyake da oficina",
+		});
+	});
+
+	it("recusa um modelo desconhecido", async () => {
+		const { binder } = await buildScenario();
+		await expect(
+			createFicha(db, instructor, binder.id, {
+				title: "Nova",
+				template: "inexistente",
+			}),
+		).rejects.toBeInstanceOf(InvalidInputError);
+	});
+});
+
 describe("fichas: rascunho e versões", () => {
 	it("só quem gerencia o fichário cria, edita e exclui fichas", async () => {
 		const { binder, miyake } = await buildScenario();
@@ -394,9 +485,7 @@ describe("fichas: rascunho e versões", () => {
 			const denied = (attempt: Promise<unknown>) =>
 				expect(attempt).rejects.toBeInstanceOf(AccessDeniedError);
 			await denied(createFicha(db, intruder, binder.id, { title: "Intrusa" }));
-			await denied(
-				saveDraft(db, intruder, miyake.id, { title: "X", body: "" }),
-			);
+			await denied(saveDraft(db, intruder, miyake.id, song("X")));
 			await denied(publishVersion(db, intruder, miyake.id));
 			await denied(getFichaForEditing(db, intruder, miyake.id));
 			await denied(listVersions(db, intruder, miyake.id));
@@ -410,10 +499,12 @@ describe("fichas: rascunho e versões", () => {
 		const { miyake } = await buildScenario();
 		for (const invalid of [
 			null,
-			"texto solto",
-			{ title: "", body: "" },
-			{ title: "Sem corpo" },
-			{ title: "Miyake", body: "DON", intruso: true },
+			"título: Miyake",
+			{ title: "Só o título" },
+			{ ...song("Miyake"), title: "" },
+			{ ...song("Miyake"), bpm: 9999 },
+			{ ...song("Miyake"), title: "x".repeat(201) },
+			{ ...song("Miyake"), sequence: [{ sections: ["B"], repeat: 1 }] },
 		]) {
 			await expect(
 				saveDraft(db, instructor, miyake.id, invalid),
@@ -421,19 +512,25 @@ describe("fichas: rascunho e versões", () => {
 		}
 	});
 
+	it("o que não faz parte do modelo não é guardado", async () => {
+		const { miyake } = await buildScenario();
+		const saved = await saveDraft(db, instructor, miyake.id, {
+			...song("Miyake", "DON"),
+			intruso: true,
+		});
+		expect(saved.draft).toEqual(song("Miyake", "DON"));
+	});
+
 	it("os leitores ficam na versão publicada enquanto o rascunho avança", async () => {
 		const { miyake } = await buildScenario();
-		await saveDraft(db, instructor, miyake.id, {
-			title: "Miyake",
-			body: "DON KON, agora com kakegoe",
-		});
+		await saveDraft(db, instructor, miyake.id, song("Miyake", "DON KON (HA!)"));
 
 		const editing = await getFichaForEditing(db, instructor, miyake.id);
 		expect(editing).toMatchObject({
 			currentVersion: 1,
 			hasUnpublishedChanges: true,
 		});
-		expect(editing.draft.body).toBe("DON KON, agora com kakegoe");
+		expect(editing.draft).toEqual(song("Miyake", "DON KON (HA!)"));
 
 		const read = await getPublishedFicha(db, student, miyake.id);
 		expect(read).toMatchObject({
@@ -442,12 +539,12 @@ describe("fichas: rascunho e versões", () => {
 			canTrackProgress: true,
 			progress: null,
 		});
-		expect(read.content.body).toBe("DON KON DON KON");
+		expect(read.content).toEqual(song("Miyake"));
 
 		await publishVersion(db, instructor, miyake.id, { note: "Com kakegoe" });
 		const reread = await getPublishedFicha(db, student, miyake.id);
 		expect(reread.version).toBe(2);
-		expect(reread.content.body).toBe("DON KON, agora com kakegoe");
+		expect(reread.content).toEqual(song("Miyake", "DON KON (HA!)"));
 	});
 
 	it("publicar sem alterações é recusado", async () => {
@@ -459,10 +556,7 @@ describe("fichas: rascunho e versões", () => {
 
 	it("guarda o histórico e restaura uma versão antiga como rascunho", async () => {
 		const { miyake } = await buildScenario();
-		await saveDraft(db, instructor, miyake.id, {
-			title: "Miyake II",
-			body: "segunda",
-		});
+		await saveDraft(db, instructor, miyake.id, song("Miyake II", "DON DON"));
 		await publishVersion(db, instructor, miyake.id, { note: "Segunda" });
 
 		const versions = await listVersions(db, instructor, miyake.id);
@@ -474,14 +568,14 @@ describe("fichas: rascunho e versões", () => {
 		});
 
 		const first = await getVersion(db, instructor, miyake.id, 1);
-		expect(first.content.body).toBe("DON KON DON KON");
+		expect(first.content).toEqual(song("Miyake"));
 		await expect(
 			getVersion(db, instructor, miyake.id, 99),
 		).rejects.toBeInstanceOf(NotFoundError);
 
 		const restored = await restoreVersion(db, instructor, miyake.id, 1);
 		expect(restored.title).toBe("Miyake");
-		expect(restored.draft.body).toBe("DON KON DON KON");
+		expect(restored.draft).toEqual(song("Miyake"));
 		// Restaurar muda só o rascunho: os leitores continuam na versão 2.
 		expect((await getPublishedFicha(db, student, miyake.id)).version).toBe(2);
 
@@ -491,10 +585,7 @@ describe("fichas: rascunho e versões", () => {
 
 	it("numera as versões sem buraco nem repetição sob concorrência", async () => {
 		const { miyake } = await buildScenario();
-		await saveDraft(db, instructor, miyake.id, {
-			title: "Miyake",
-			body: "corrida",
-		});
+		await saveDraft(db, instructor, miyake.id, song("Miyake", "DON"));
 		const results = await Promise.allSettled([
 			publishVersion(db, instructor, miyake.id),
 			publishVersion(db, instructor, miyake.id),
@@ -539,10 +630,7 @@ describe("fichas: rascunho e versões", () => {
 describe("fichas: organização", () => {
 	it("o dono duplica a ficha a partir do rascunho, sem publicação", async () => {
 		const { binder, miyake } = await buildScenario();
-		await saveDraft(db, instructor, miyake.id, {
-			title: "Miyake",
-			body: "rascunho novo",
-		});
+		await saveDraft(db, instructor, miyake.id, song("Miyake", "KA KA"));
 		const copy = await duplicateFicha(db, instructor, miyake.id, {
 			title: "Miyake (cópia)",
 			targetFicharioId: binder.id,
@@ -552,18 +640,12 @@ describe("fichas: organização", () => {
 			currentVersion: 0,
 			ficharioId: binder.id,
 		});
-		expect(copy.draft).toEqual({
-			title: "Miyake (cópia)",
-			body: "rascunho novo",
-		});
+		expect(copy.draft).toEqual(song("Miyake (cópia)", "KA KA"));
 	});
 
 	it("o colega duplica a partir da versão publicada, nunca do rascunho", async () => {
 		const { miyake, draft } = await buildScenario();
-		await saveDraft(db, instructor, miyake.id, {
-			title: "Miyake",
-			body: "ainda em segredo",
-		});
+		await saveDraft(db, instructor, miyake.id, song("Miyake", "KA"));
 		const colleagues = await createFichario(db, otherInstructor, {
 			title: "Do colega",
 		});
@@ -572,7 +654,7 @@ describe("fichas: organização", () => {
 			title: "Miyake do colega",
 			targetFicharioId: colleagues.id,
 		});
-		expect(copy.draft.body).toBe("DON KON DON KON");
+		expect(copy.draft).toEqual(song("Miyake do colega"));
 
 		await expect(
 			duplicateFicha(db, otherInstructor, draft.id, {

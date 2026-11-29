@@ -660,7 +660,13 @@
 			"notPublished": "Não publicado",
 			"publishIn": "Publicar em {turma}",
 			"unpublishFrom": "Retirar de {turma}",
-			"turmaOf": "turma de {name}"
+			"turmaOf": "turma de {name}",
+			"template": "Começar de",
+			"templates": {
+				"blank": "Ficha em branco",
+				"miyake": "Miyake (transcrição de referência)",
+				"ichigo": "Ichigo (ficha do grupo)"
+			}
 		},
 		"ficha": {
 			"version": "Versão {number}, publicada em {date}",
@@ -673,7 +679,7 @@
 			},
 			"editorLabel": "Edição da ficha",
 			"source": "Texto da ficha",
-			"sourceHint": "A primeira linha é \"título: Nome da música\". O restante é a ficha.",
+			"sourceHint": "Escreva como na ficha do grupo: seções entre colchetes, frases numeradas e a sequência no fim. Linhas que começam com # são comentários e não são guardadas.",
 			"preview": "Prévia",
 			"saveDraft": "Salvar rascunho",
 			"draftSaved": "Rascunho salvo.",
@@ -693,7 +699,38 @@
 			"restored": "Versão {number} trazida para o rascunho.",
 			"view": "Ver",
 			"viewLabel": "Ver a versão {number}",
-			"viewing": "Versão {number}"
+			"viewing": "Versão {number}",
+			"issueLine": "Linha {line}: {message}",
+			"warnings": "Avisos",
+			"help": {
+				"title": "Como escrever a ficha",
+				"example": "Um exemplo completo:",
+				"strength": "Maiúsculas são batidas fortes e minúsculas são fracas. Sílabas coladas (DONKON) dividem um tempo.",
+				"marks": "(HA!) é kakegoe, falado e não tocado. _ é uma pausa de um tempo. >DON leva acento.",
+				"repeats": "(x2) depois do número repete a frase inteira. (X8) no fim da linha repete só aquela linha.",
+				"sequence": "A linha \"sequência:\" no fim diz a ordem em que as seções são tocadas. Com + elas tocam juntas.",
+				"header": "No cabeçalho também cabem: composição, digitação, compasso, suingue, partes, grupos e obs."
+			},
+			"player": {
+				"play": "Tocar",
+				"pause": "Pausar",
+				"stop": "Parar",
+				"tempo": "Andamento",
+				"resetTempo": "Voltar ao andamento escrito",
+				"metronome": "Metrônomo",
+				"sequence": "Sequência",
+				"loop": "Repetir",
+				"loopNone": "Música inteira, sem repetir",
+				"parts": "Partes",
+				"mute": "Mudo",
+				"solo": "Solo",
+				"groups": "Grupos",
+				"view": "Visão",
+				"viewFicha": "Ficha",
+				"viewGrade": "Grade de tempos",
+				"downloadPdf": "Baixar PDF",
+				"page": "{title}, página {n} de {total}"
+			}
 		},
 		"users": {
 			"label": "Administração",

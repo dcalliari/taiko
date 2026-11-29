@@ -660,7 +660,13 @@
 			"notPublished": "未公開",
 			"publishIn": "{turma} に公開",
 			"unpublishFrom": "{turma} から取り下げる",
-			"turmaOf": "{name} さんのクラス"
+			"turmaOf": "{name} さんのクラス",
+			"template": "ひな形",
+			"templates": {
+				"blank": "白紙の譜面",
+				"miyake": "三宅（参考の採譜）",
+				"ichigo": "Ichigo（グループの譜面）"
+			}
 		},
 		"ficha": {
 			"version": "バージョン{number}（{date} 公開）",
@@ -673,7 +679,7 @@
 			},
 			"editorLabel": "譜面の編集",
 			"source": "譜面のテキスト",
-			"sourceHint": "1行目は「título: 曲名」です。2行目以降が譜面になります。",
+			"sourceHint": "グループの譜面と同じ書き方です。セクションは角かっこ、フレーズは番号付き、最後に「sequência:」で順番を書きます。# で始まる行はコメントで、保存されません。",
 			"preview": "プレビュー",
 			"saveDraft": "下書きを保存",
 			"draftSaved": "下書きを保存しました。",
@@ -693,7 +699,38 @@
 			"restored": "バージョン{number}を下書きに戻しました。",
 			"view": "表示",
 			"viewLabel": "バージョン{number}を表示",
-			"viewing": "バージョン{number}"
+			"viewing": "バージョン{number}",
+			"issueLine": "{line}行目：{message}",
+			"warnings": "注意",
+			"help": {
+				"title": "譜面の書き方",
+				"example": "全体の例：",
+				"strength": "大文字は強い打ち、小文字は弱い打ちです。つなげて書いた音（DONKON）は1拍を分け合います。",
+				"marks": "(HA!) は掛け声で、打たずに声を出します。_ は1拍の休みです。>DON はアクセントです。",
+				"repeats": "番号の後の (x2) はフレーズ全体を繰り返します。行末の (X8) はその行だけを繰り返します。",
+				"sequence": "最後の「sequência:」の行でセクションを演奏する順番を決めます。+ でつなぐと同時に演奏します。",
+				"header": "ヘッダーには composição（作曲）、digitação（記譜）、compasso（拍子）、suingue（スウィング）、partes（パート）、grupos（グループ）、obs（備考）も書けます。"
+			},
+			"player": {
+				"play": "再生",
+				"pause": "一時停止",
+				"stop": "停止",
+				"tempo": "テンポ",
+				"resetTempo": "元のテンポに戻す",
+				"metronome": "メトロノーム",
+				"sequence": "構成",
+				"loop": "繰り返し",
+				"loopNone": "曲全体（繰り返しなし）",
+				"parts": "パート",
+				"mute": "ミュート",
+				"solo": "ソロ",
+				"groups": "グループ",
+				"view": "表示",
+				"viewFicha": "譜面",
+				"viewGrade": "拍のグリッド",
+				"downloadPdf": "PDFをダウンロード",
+				"page": "{title}、{n}/{total}ページ"
+			}
 		},
 		"users": {
 			"label": "管理",

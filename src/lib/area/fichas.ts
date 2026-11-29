@@ -11,12 +11,12 @@ import {
 } from "./authorization";
 import { InvalidInputError, NotFoundError } from "./errors";
 import {
-	emptyFichaContent,
 	type FichaContent,
 	fichaContentSchema,
 	titleOfContent,
 	withTitle,
 } from "./ficha-content";
+import { FICHA_TEMPLATES, templateContent } from "./ficha-templates";
 import type { ProgressStatus } from "./ficharios";
 import {
 	ensure,
@@ -30,6 +30,10 @@ import {
 } from "./loaders";
 
 const titleSchema = z.object({ title: z.string().trim().min(1).max(200) });
+
+const createSchema = titleSchema.extend({
+	template: z.enum(FICHA_TEMPLATES).default("blank"),
+});
 
 async function loadManageableFicha(
 	db: Database,
@@ -71,8 +75,8 @@ export async function createFicha(
 	input: unknown,
 ): Promise<Ficha> {
 	ensure(canManageFichario(actor, await loadFichario(db, ficharioId)));
-	const { title } = validate(titleSchema, input);
-	const draft = validate(fichaContentSchema, emptyFichaContent(title));
+	const { title, template } = validate(createSchema, input);
+	const draft = validate(fichaContentSchema, templateContent(template, title));
 	const [created] = await db
 		.insert(ficha)
 		.values({

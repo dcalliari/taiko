@@ -82,16 +82,7 @@ export default async function EditFichaPage({ params, searchParams }: Props) {
 				className="mb-10"
 			>
 				{/* A chave refaz o editor quando o rascunho muda no servidor, como ao restaurar uma versão. */}
-				<FichaEditor
-					key={source}
-					initialSource={source}
-					labels={{
-						source: t("ficha.source"),
-						sourceHint: t("ficha.sourceHint"),
-						preview: t("ficha.preview"),
-						issues: t("errors.source"),
-					}}
-				/>
+				<FichaEditor key={source} initialSource={source} />
 				<div className="mt-5 flex flex-wrap items-end gap-3">
 					<SubmitButton name="intent" value="save" className={buttonOutline}>
 						{t("ficha.saveDraft")}
