@@ -131,8 +131,9 @@ test.describe("loja", () => {
 	});
 
 	test("tira do carrinho o que não está mais à venda", async ({ page }) => {
-		await page.goto("/loja");
-		await page.evaluate(() =>
+		// O carrinho antigo já existe antes de a página abrir: gravado depois,
+		// a vitrine ainda em hidratação poderia avisar e limpar antes da hora.
+		await page.addInitScript(() =>
 			localStorage.setItem(
 				"kodon.cart.v1",
 				JSON.stringify([
@@ -151,7 +152,7 @@ test.describe("loja", () => {
 			),
 		);
 
-		await page.reload();
+		await page.goto("/loja");
 
 		await expect(page.getByText("Seu carrinho foi atualizado")).toBeVisible();
 		await expect(
