@@ -333,7 +333,7 @@ A legenda é montada a partir da música: só entram as sílabas e as convençõ
 
 ### Na tela e na impressão
 
-`TaikoSheet` desenha um `<svg>` por página A4. É um componente puro, sem estado e sem hooks, o que permite desenhá-lo no servidor. Isso foi testado com `renderToStaticMarkup`; como Server Component do Next não foi testado, porque nenhuma página do site monta o componente ainda. Recebe `activeKeys` para pintar o cursor do player.
+`TaikoSheet` desenha um `<svg>` por página A4. É um componente puro, sem estado e sem hooks, o que permite desenhá-lo no servidor. Isso foi testado com `renderToStaticMarkup`; como Server Component do Next não foi testado: a área de alunos e instrutores monta a ficha dentro de um componente de cliente (`src/components/area/FichaContentView.tsx`). Recebe `activeKeys` para pintar o cursor do player.
 
 Ao imprimir pelo navegador, o componente declara o tamanho do papel da ficha e margem zero, e cada SVG ocupa exatamente uma folha. Conferi no Chromium: a ICHIGO imprime em 2 páginas A4, iguais às do PDF. A regra de página vale para o documento inteiro enquanto houver uma ficha na tela, então o que estiver em volta deve levar `print:hidden` (os controles do player já levam).
 
