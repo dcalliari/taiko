@@ -65,24 +65,31 @@ test.describe("área: acessibilidade (WCAG 2.1 AA)", () => {
 		await teacher.getByRole("button", { name: "Criar fichário" }).click();
 		await teacher.waitForURL(/\/area\/ficharios\/[0-9a-f-]{36}$/);
 		const ficharioPath = new URL(teacher.url()).pathname;
-		await teacher
-			.getByRole("region", { name: "Nova ficha" })
-			.getByLabel("Título")
-			.fill("Miyake");
+		const newFicha = teacher.getByRole("region", { name: "Nova ficha" });
+		await newFicha.getByLabel("Título").fill("Miyake");
+		await newFicha.getByLabel("Começar de").selectOption("miyake");
 		await teacher.getByRole("button", { name: "Criar ficha" }).click();
 		await teacher.waitForURL(/\/editar$/);
 		const editorPath = new URL(teacher.url()).pathname;
 		const fichaPath = editorPath.replace(/\/editar$/, "");
-		await teacher
-			.getByLabel("Texto da ficha")
-			.fill("título: Miyake\nDON KON DON KON");
 		await teacher.getByRole("button", { name: "Publicar versão 1" }).click();
 		await expect(teacher.getByText("Versão 1 publicada.")).toBeVisible();
-		// Com uma versão no histórico e a prévia aberta.
+
+		// O editor com um texto que não fecha: a lista de problemas.
+		await teacher.getByText("Como escrever a ficha").click();
+		await teacher.getByLabel("Texto da ficha").fill("título: Miyake\n1: DON");
+		await expect(teacher.getByText("A ficha tem problemas:")).toBeVisible();
+		await expectNoViolations(teacher);
+
+		// Com uma versão no histórico aberta: a prévia e a versão, cada uma
+		// com a sua folha e o seu player.
 		await teacher.goto(`${editorPath}?versao=1`);
 		await expect(
 			teacher.getByRole("region", { name: "Versão 1" }),
 		).toBeVisible();
+		await expect(
+			teacher.getByRole("img", { name: "Miyake, página 1 de 1" }),
+		).toHaveCount(2);
 		await expectNoViolations(teacher);
 
 		await teacher.goto(ficharioPath);
@@ -123,6 +130,14 @@ test.describe("área: acessibilidade (WCAG 2.1 AA)", () => {
 		await expect(
 			student.getByRole("button", { name: "Praticando" }),
 		).toHaveAttribute("aria-pressed", "true");
+		await expectNoViolations(student);
+		// A outra visão da mesma ficha, e a folha em japonês.
+		await student.getByRole("button", { name: "Grade de tempos" }).click();
+		await expectNoViolations(student);
+		await student.goto(`/ja${fichaPath}`);
+		await expect(
+			student.getByRole("img", { name: "Miyake、1/1ページ" }),
+		).toBeVisible();
 		await expectNoViolations(student);
 		await student.goto("/area");
 		await expectNoViolations(student);

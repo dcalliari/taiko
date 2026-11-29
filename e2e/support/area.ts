@@ -51,6 +51,24 @@ export async function linkFromEmail(
 	return { email, link };
 }
 
+/**
+ * A confirmação que um formulário da área mostra depois de enviado. Só o filho
+ * direto do formulário: dentro do editor de ficha há também o player, que
+ * mostra o andamento em um elemento com o mesmo papel.
+ */
+export function formStatus(page: Page) {
+	return page.locator('form > [role="status"]');
+}
+
+/**
+ * O erro que um formulário da área mostra depois de enviado. Dentro do
+ * formulário: o Next mantém na página um anunciador de rota que também tem
+ * papel de alerta.
+ */
+export function formAlert(page: Page) {
+	return page.locator('form > [role="alert"]');
+}
+
 /** Preenche e envia o formulário de cadastro, até a tela "confira seu e-mail". */
 export async function fillSignUp(
 	page: Page,

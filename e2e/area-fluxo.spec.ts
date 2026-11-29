@@ -1,18 +1,15 @@
+import { readFile } from "node:fs/promises";
 import { expect, type Page, test } from "@playwright/test";
-import { createAccount, fillSignUp, linkFromEmail } from "./support/area";
+import {
+	createAccount,
+	fillSignUp,
+	formAlert,
+	formStatus,
+	linkFromEmail,
+} from "./support/area";
 
 function areaNav(page: Page) {
 	return page.getByRole("navigation", { name: "Navegação da área" });
-}
-
-// Dentro do formulário: o Next mantém na página um anunciador de rota que
-// também tem papel de alerta.
-function formStatus(page: Page) {
-	return page.locator("form").getByRole("status");
-}
-
-function formAlert(page: Page) {
-	return page.locator("form").getByRole("alert");
 }
 
 test.describe("área: do convite ao progresso", () => {
@@ -55,10 +52,12 @@ test.describe("área: do convite ao progresso", () => {
 		).toBeVisible();
 		const ficharioUrl = teacher.url();
 
-		await teacher
-			.getByRole("region", { name: "Nova ficha" })
-			.getByLabel("Título")
-			.fill("Miyake");
+		// A ficha parte da transcrição da Miyake que o motor de notação traz.
+		const newFicha = teacher.getByRole("region", { name: "Nova ficha" });
+		await newFicha.getByLabel("Título").fill("Miyake");
+		await newFicha
+			.getByLabel("Começar de")
+			.selectOption({ label: "Miyake (transcrição de referência)" });
 		await teacher.getByRole("button", { name: "Criar ficha" }).click();
 		await expect(
 			teacher.getByRole("heading", { level: 1, name: "Miyake" }),
@@ -67,11 +66,14 @@ test.describe("área: do convite ao progresso", () => {
 			teacher.getByText("Esta ficha ainda não foi publicada."),
 		).toBeVisible();
 
-		await teacher
-			.getByLabel("Texto da ficha")
-			.fill("título: Miyake\nDON KON DON KON");
-		// A prévia acompanha o texto.
-		await expect(teacher.getByText("DON KON DON KON").last()).toBeVisible();
+		// A prévia desenha a folha e acompanha o texto.
+		const preview = teacher.getByRole("img", { name: "Miyake, página 1 de 1" });
+		await expect(preview.getByText("66 bpm, com suíngue")).toBeVisible();
+		const source = teacher.getByLabel("Texto da ficha");
+		await source.fill(
+			(await source.inputValue()).replace("bpm: 66", "bpm: 72"),
+		);
+		await expect(preview.getByText("72 bpm, com suíngue")).toBeVisible();
 		await teacher.getByRole("button", { name: "Publicar versão 1" }).click();
 		await expect(formStatus(teacher)).toHaveText("Versão 1 publicada.");
 
@@ -113,17 +115,33 @@ test.describe("área: do convite ao progresso", () => {
 		await expect(
 			student.getByRole("heading", { level: 1, name: "Miyake" }),
 		).toBeVisible();
-		await expect(student.getByText("DON KON DON KON")).toBeVisible();
+		const sheet = student.getByRole("img", { name: "Miyake, página 1 de 1" });
+		await expect(sheet.getByText("72 bpm, com suíngue")).toBeVisible();
 		await expect(student.getByText(/^Versão 1, publicada em/)).toBeVisible();
 		// O aluno não tem o caminho de edição.
 		await expect(
 			student.getByRole("link", { name: "Editar ficha" }),
 		).toHaveCount(0);
 
+		// Toca a música e marca o progresso sem interromper a reprodução.
+		await student.getByRole("button", { name: "Tocar" }).click();
+		await expect(student.getByRole("button", { name: "Pausar" })).toBeVisible();
 		await student.getByRole("button", { name: "Aprendida" }).click();
 		await expect(
 			student.getByRole("button", { name: "Aprendida" }),
 		).toHaveAttribute("aria-pressed", "true");
+		await expect(student.getByRole("button", { name: "Pausar" })).toBeVisible();
+		await student.getByRole("button", { name: "Parar" }).click();
+		await expect(student.getByRole("button", { name: "Tocar" })).toBeVisible();
+
+		// Baixa a ficha em PDF.
+		const [download] = await Promise.all([
+			student.waitForEvent("download"),
+			student.getByRole("button", { name: "Baixar PDF" }).click(),
+		]);
+		expect(download.suggestedFilename()).toBe("miyake-ficha.pdf");
+		const pdf = await readFile(await download.path());
+		expect(pdf.subarray(0, 5).toString()).toBe("%PDF-");
 
 		await student.goto(turmaUrl);
 		await expect(student.getByText("1 de 1 fichas aprendidas")).toBeVisible();
@@ -167,16 +185,18 @@ test.describe("área: do convite ao progresso", () => {
 		const editorUrl = teacher.url();
 		const readerUrl = editorUrl.replace(/\/editar$/, "");
 
-		await teacher
-			.getByLabel("Texto da ficha")
-			.fill("título: Ichigo\nprimeira versão");
+		const firstVersion =
+			"título: Ichigo\nbpm: 100\nobs: primeira versão\n\n[A]\n1: DON DON\n";
+		await teacher.getByLabel("Texto da ficha").fill(firstVersion);
 		await teacher.getByRole("button", { name: "Publicar versão 1" }).click();
 		await expect(formStatus(teacher)).toHaveText("Versão 1 publicada.");
 
 		// Salvar o rascunho não muda o que está publicado.
 		await teacher
 			.getByLabel("Texto da ficha")
-			.fill("título: Ichigo\nsegunda versão, em rascunho");
+			.fill(
+				"título: Ichigo\nobs: segunda versão, em rascunho\n\n[A]\n1: DON DON KA\n",
+			);
 		await teacher.getByRole("button", { name: "Salvar rascunho" }).click();
 		await expect(formStatus(teacher)).toHaveText("Rascunho salvo.");
 		await teacher.reload();
@@ -201,7 +221,7 @@ test.describe("área: do convite ao progresso", () => {
 			.getByRole("button", { name: "Restaurar como rascunho a versão 1" })
 			.click();
 		await expect(teacher.getByLabel("Texto da ficha")).toHaveValue(
-			"título: Ichigo\nprimeira versão",
+			firstVersion,
 		);
 		await teacher.goto(readerUrl);
 		await expect(teacher.getByText("em rascunho")).toBeVisible();
@@ -268,7 +288,7 @@ test.describe("área: do convite ao progresso", () => {
 		await instructor.context.close();
 	});
 
-	test("o editor recusa uma ficha sem a linha do título", async ({
+	test("o editor aponta os problemas do texto e não salva a ficha", async ({
 		browser,
 	}) => {
 		const instructor = await createAccount(browser, "Eva Editora", "instrutor");
@@ -285,7 +305,7 @@ test.describe("área: do convite ao progresso", () => {
 
 		await teacher.getByLabel("Texto da ficha").fill("DON KON");
 		await expect(
-			teacher.getByText('A primeira linha deve ser "título: Nome da música".'),
+			teacher.getByText("Linha 1: falta o título (título: nome da música)"),
 		).toBeVisible();
 		await teacher.getByRole("button", { name: "Salvar rascunho" }).click();
 		await expect(formAlert(teacher)).toContainText("A ficha tem problemas:");

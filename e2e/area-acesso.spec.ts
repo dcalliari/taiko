@@ -4,6 +4,8 @@ import {
 	createAccount,
 	emailsTo,
 	fillSignUp,
+	formAlert,
+	formStatus,
 	linkFromEmail,
 	PASSWORD,
 	signIn,
@@ -40,9 +42,7 @@ async function buildTurma(instructor: Account) {
 	await page.waitForURL(/\/editar$/);
 	const editorPath = new URL(page.url()).pathname;
 	await page.getByRole("button", { name: "Publicar versão 1" }).click();
-	await expect(page.locator("form").getByRole("status")).toHaveText(
-		"Versão 1 publicada.",
-	);
+	await expect(formStatus(page)).toHaveText("Versão 1 publicada.");
 
 	await page.goto(ficharioPath);
 	await page.getByRole("button", { name: "Publicar em Turma fechada" }).click();
@@ -108,16 +108,12 @@ test.describe("área: quem não tem sessão", () => {
 		const page = account.page;
 
 		await signIn(page, account.email, "senha-errada-123");
-		await expect(page.locator("form").getByRole("alert")).toHaveText(
-			"E-mail ou senha incorretos.",
-		);
+		await expect(formAlert(page)).toHaveText("E-mail ou senha incorretos.");
 		// O que a pessoa digitou continua no campo.
 		await expect(page.getByLabel("E-mail")).toHaveValue(account.email);
 
 		await signIn(page, uniqueEmail("ninguem"), PASSWORD);
-		await expect(page.locator("form").getByRole("alert")).toHaveText(
-			"E-mail ou senha incorretos.",
-		);
+		await expect(formAlert(page)).toHaveText("E-mail ou senha incorretos.");
 
 		await account.context.close();
 	});
@@ -131,7 +127,7 @@ test.describe("área: quem não tem sessão", () => {
 		await linkFromEmail(email);
 
 		await signIn(page, email);
-		await expect(page.locator("form").getByRole("alert")).toHaveText(
+		await expect(formAlert(page)).toHaveText(
 			"Confirme seu e-mail antes de entrar. Enviamos o link de novo.",
 		);
 		const { link } = await linkFromEmail(email, 2);
@@ -182,7 +178,7 @@ test.describe("área: recuperação de senha", () => {
 		).toBeVisible();
 		await page.getByLabel("E-mail").fill(account.email);
 		await page.getByRole("button", { name: "Enviar link" }).click();
-		await expect(page.locator("form").getByRole("status")).toHaveText(
+		await expect(formStatus(page)).toHaveText(
 			"Se houver uma conta com esse e-mail, o link está a caminho.",
 		);
 
@@ -220,7 +216,7 @@ test.describe("área: recuperação de senha", () => {
 		await page.getByLabel("E-mail").fill(email);
 		await page.getByRole("button", { name: "Enviar link" }).click();
 
-		await expect(page.locator("form").getByRole("status")).toHaveText(
+		await expect(formStatus(page)).toHaveText(
 			"Se houver uma conta com esse e-mail, o link está a caminho.",
 		);
 		expect(await emailsTo(email)).toHaveLength(0);
@@ -316,9 +312,7 @@ test.describe("área: acesso negado", () => {
 		const invited = uniqueEmail("convidada");
 		await page.getByLabel("E-mails").fill(invited);
 		await page.getByRole("button", { name: "Enviar convites" }).click();
-		await expect(page.locator("form").getByRole("status")).toHaveText(
-			"1 convite enviado.",
-		);
+		await expect(formStatus(page)).toHaveText("1 convite enviado.");
 		const { email, link } = await linkFromEmail(invited);
 		expect(email.subject).toBe(
 			"Convite para a turma Turma dos convites | Grupo Kodon Amazon Taiko",
@@ -381,7 +375,7 @@ test.describe("área: administração de usuários", () => {
 
 		await page.getByLabel("Papel de Pedro Promovido").selectOption("instrutor");
 		await page.getByRole("button", { name: "Mudar papel" }).click();
-		await expect(page.locator("form").getByRole("status")).toHaveText("Salvo.");
+		await expect(formStatus(page)).toHaveText("Salvo.");
 
 		// Vale na requisição seguinte do usuário, sem sair e entrar de novo.
 		await target.page.reload();
@@ -399,7 +393,7 @@ test.describe("área: administração de usuários", () => {
 		await target.page.goto("/area");
 		await expect(target.page).toHaveURL(/\/entrar/);
 		await signIn(target.page, target.email);
-		await expect(target.page.locator("form").getByRole("alert")).toHaveText(
+		await expect(formAlert(target.page)).toHaveText(
 			"Esta conta está bloqueada. Fale com o grupo.",
 		);
 
