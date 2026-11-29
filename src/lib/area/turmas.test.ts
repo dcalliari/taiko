@@ -38,7 +38,7 @@ let close: () => Promise<void>;
 let admin: Actor;
 let instructor: Actor;
 let otherInstructor: Actor;
-let student: Actor;
+let student: Actor & { email: string };
 let otherStudent: Actor;
 
 beforeAll(async () => {
@@ -306,9 +306,9 @@ describe("convites", () => {
 	it("o convite por e-mail se gasta no primeiro uso", async () => {
 		const created = await createTurma(db, instructor, { name: "Por e-mail" });
 		const [emailInvite] = await createEmailInvites(db, instructor, created.id, [
-			"  Convidada@Teste.Local ",
+			`  ${student.email.toUpperCase()} `,
 		]);
-		expect(emailInvite.email).toBe("convidada@teste.local");
+		expect(emailInvite.email).toBe(student.email);
 
 		await acceptInvite(db, student, emailInvite.token);
 		const error = await acceptInvite(db, otherStudent, emailInvite.token).catch(
@@ -319,14 +319,43 @@ describe("convites", () => {
 		expect((await lookupInvite(db, emailInvite.token))?.state).toBe("used");
 	});
 
+	it("o convite por e-mail só matricula a conta do endereço convidado", async () => {
+		const created = await createTurma(db, instructor, { name: "Repassado" });
+		const invited = await createTestUser(db, "aluno", "Convidada");
+		await db
+			.update(user)
+			.set({ email: invited.email.toUpperCase() })
+			.where(eq(user.id, invited.id));
+		const [emailInvite] = await createEmailInvites(db, instructor, created.id, [
+			invited.email,
+		]);
+
+		await expect(
+			acceptInvite(db, otherStudent, emailInvite.token),
+		).rejects.toBeInstanceOf(AccessDeniedError);
+		expect(await listTurmaStudents(db, instructor, created.id)).toEqual([]);
+		expect(await lookupInvite(db, emailInvite.token)).toMatchObject({
+			state: "valid",
+			email: invited.email,
+		});
+
+		// O endereço da conta difere do convidado só nas maiúsculas.
+		await expect(acceptInvite(db, invited, emailInvite.token)).resolves.toEqual(
+			{
+				turmaId: created.id,
+				alreadyEnrolled: false,
+			},
+		);
+	});
+
 	it("convidar o mesmo endereço de novo substitui o convite não usado", async () => {
 		const created = await createTurma(db, instructor, { name: "Reenvio" });
 		const [first] = await createEmailInvites(db, instructor, created.id, [
-			"repetida@teste.local",
-			"repetida@teste.local",
+			student.email,
+			student.email,
 		]);
 		const [second] = await createEmailInvites(db, instructor, created.id, [
-			"repetida@teste.local",
+			student.email,
 		]);
 
 		await expect(acceptInvite(db, student, first.token)).rejects.toMatchObject({

@@ -309,23 +309,32 @@ test.describe("área: acesso negado", () => {
 		await page.getByRole("button", { name: "Criar turma" }).click();
 		await page.waitForURL(/\/area\/turmas\/[0-9a-f-]{36}$/);
 
-		const invited = uniqueEmail("convidada");
-		await page.getByLabel("E-mails").fill(invited);
+		const first = await createAccount(browser, "Bia Primeira");
+		const sent = (await emailsTo(first.email)).length;
+		await page.getByLabel("E-mails").fill(first.email.toUpperCase());
 		await page.getByRole("button", { name: "Enviar convites" }).click();
 		await expect(formStatus(page)).toHaveText("1 convite enviado.");
-		const { email, link } = await linkFromEmail(invited);
+		const { email, link } = await linkFromEmail(first.email, sent + 1);
 		expect(email.subject).toBe(
 			"Convite para a turma Turma dos convites | Grupo Kodon Amazon Taiko",
 		);
 
-		const first = await createAccount(browser, "Bia Primeira");
+		// O link repassado não serve a quem tem conta com outro e-mail.
+		const second = await createAccount(browser, "Beto Segundo");
+		await second.page.goto(link);
+		await expect(
+			second.page.getByText("Este convite foi enviado para outro e-mail."),
+		).toBeVisible();
+		await expect(
+			second.page.getByRole("button", { name: "Entrar na turma" }),
+		).toHaveCount(0);
+
 		await first.page.goto(link);
 		await first.page.getByRole("button", { name: "Entrar na turma" }).click();
 		await expect(
 			first.page.getByRole("heading", { level: 1, name: "Turma dos convites" }),
 		).toBeVisible();
 
-		const second = await createAccount(browser, "Beto Segundo");
 		await second.page.goto(link);
 		await expect(
 			second.page.getByText("Este convite já foi usado."),

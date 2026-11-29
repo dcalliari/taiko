@@ -17,6 +17,7 @@ import {
 	canViewFichario,
 	canViewTurma,
 	canViewTurmaProgress,
+	isInviteAddressee,
 	isStaff,
 } from "./authorization";
 import { normalizeRole } from "./roles";
@@ -124,6 +125,22 @@ describe("turmas", () => {
 		expect(canAcceptInvite(otherInstructor, turma)).toBe(true);
 		expect(canAcceptInvite(admin, turma)).toBe(true);
 		expect(canAcceptInvite(instructor, turma)).toBe(false);
+	});
+
+	it("o convite por e-mail é só da conta com o endereço convidado", () => {
+		const addressed = { email: "ana@teste.local" };
+		expect(isInviteAddressee(addressed, { email: "ana@teste.local" })).toBe(
+			true,
+		);
+		expect(isInviteAddressee(addressed, { email: "Ana@Teste.Local" })).toBe(
+			true,
+		);
+		expect(isInviteAddressee(addressed, { email: "beto@teste.local" })).toBe(
+			false,
+		);
+		expect(
+			isInviteAddressee({ email: null }, { email: "beto@teste.local" }),
+		).toBe(true);
 	});
 
 	it("só quem está matriculado sai da turma", () => {

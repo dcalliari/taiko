@@ -6,7 +6,7 @@ import { AuthShell } from "@/components/area/primitives";
 import { buttonOutline, buttonPrimary } from "@/components/area/styles";
 import { db } from "@/db";
 import { Link } from "@/i18n/navigation";
-import { canAcceptInvite } from "@/lib/area/authorization";
+import { canAcceptInvite, isInviteAddressee } from "@/lib/area/authorization";
 import { lookupInvite } from "@/lib/area/invites";
 import { isEnrolled, loadTurma } from "@/lib/area/loaders";
 import { getActor } from "@/lib/auth/session";
@@ -80,6 +80,17 @@ export default async function InvitePage({
 			<AuthShell label={t("label")} title={t("invalid.title")}>
 				<p role="alert" className="text-muted-foreground">
 					{t(`invalid.${invite.state}`)}
+				</p>
+			</AuthShell>
+		);
+	}
+
+	if (actor && !isInviteAddressee(invite, actor)) {
+		return (
+			<AuthShell label={t("label")} title={invite.turmaName}>
+				{heading}
+				<p role="alert" className="mt-3 text-sm text-muted-foreground">
+					{t("wrongAccount")}
 				</p>
 			</AuthShell>
 		);

@@ -21,6 +21,7 @@ export type Actor = {
 };
 
 type TurmaFacts = { instructorId: string };
+type InviteFacts = { email: string | null };
 type FicharioFacts = { ownerId: string };
 
 function isAdmin(actor: Actor): boolean {
@@ -80,6 +81,20 @@ export function canViewTurma(
  */
 export function canAcceptInvite(actor: Actor, turma: TurmaFacts): boolean {
 	return turma.instructorId !== actor.id;
+}
+
+/**
+ * O convite por e-mail é de quem o recebeu: além do token, a conta precisa ter
+ * o endereço convidado. O convite por link não tem destinatário.
+ */
+export function isInviteAddressee(
+	invite: InviteFacts,
+	account: { email: string },
+): boolean {
+	return (
+		invite.email === null ||
+		invite.email.toLowerCase() === account.email.toLowerCase()
+	);
 }
 
 export function canLeaveTurma(facts: { enrolled: boolean }): boolean {

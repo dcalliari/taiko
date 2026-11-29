@@ -3,7 +3,12 @@ import { and, desc, eq, inArray, isNull, sql } from "drizzle-orm";
 import { z } from "zod";
 import type { Database } from "@/db";
 import { enrollment, invite, turma, user } from "@/db/schema";
-import { type Actor, canAcceptInvite, canManageTurma } from "./authorization";
+import {
+	type Actor,
+	canAcceptInvite,
+	canManageTurma,
+	isInviteAddressee,
+} from "./authorization";
 import { InvalidInviteError, NotFoundError } from "./errors";
 import { ensure, isEnrolled, isValidId, loadTurma, validate } from "./loaders";
 
@@ -181,6 +186,7 @@ export async function revokeInvite(
 
 export type InviteLookup = {
 	state: InviteState;
+	email: string | null;
 	turmaId: string;
 	turmaName: string;
 	instructorName: string;
@@ -189,7 +195,8 @@ export type InviteLookup = {
 /**
  * O que a página do convite mostra antes de a pessoa decidir entrar. Ter o
  * token é o que dá direito a esta visão, então ela não revela mais que o nome
- * da turma e de quem a conduz.
+ * da turma e de quem a conduz. O endereço convidado serve só para conferir a
+ * conta de quem abriu, nunca para ser exibido.
  */
 export async function lookupInvite(
 	db: Database,
@@ -208,6 +215,7 @@ export async function lookupInvite(
 	if (!found) return null;
 	return {
 		state: inviteState(found.record, new Date()),
+		email: found.record.email,
 		turmaId: found.record.turmaId,
 		turmaName: found.turmaName,
 		instructorName: found.instructorName,
@@ -239,6 +247,12 @@ export async function acceptInvite(
 
 		const state = inviteState(record, new Date());
 		if (state !== "valid") throw new InvalidInviteError(state);
+
+		const [account] = await tx
+			.select({ email: user.email })
+			.from(user)
+			.where(eq(user.id, actor.id));
+		ensure(account !== undefined && isInviteAddressee(record, account));
 
 		await tx.insert(enrollment).values({
 			turmaId: target.id,
