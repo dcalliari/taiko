@@ -154,6 +154,11 @@ export async function signOutAction(): Promise<void> {
 	return goTo("/");
 }
 
+export async function signOutToInviteAction(token: string): Promise<void> {
+	await authRequest("/sign-out");
+	return goTo(`/convite/${encodeURIComponent(token)}`);
+}
+
 export async function acceptInviteAction(token: string): Promise<void> {
 	const actor = await requireActor();
 	let turmaId: string;

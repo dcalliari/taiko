@@ -329,6 +329,19 @@ test.describe("área: acesso negado", () => {
 			second.page.getByRole("button", { name: "Entrar na turma" }),
 		).toHaveCount(0);
 
+		// Dali ela sai da conta e, ao entrar de novo, volta ao mesmo convite.
+		await second.page
+			.getByRole("button", { name: "Sair e usar outra conta" })
+			.click();
+		await second.page.getByRole("link", { name: "Já tenho conta" }).click();
+		await second.page.getByLabel("E-mail").fill(second.email);
+		await second.page.getByLabel("Senha").fill(PASSWORD);
+		await second.page.getByRole("button", { name: "Entrar" }).click();
+		await second.page.waitForURL(new URL(link).pathname);
+		await expect(
+			second.page.getByText("Este convite foi enviado para outro e-mail."),
+		).toBeVisible();
+
 		await first.page.goto(link);
 		await first.page.getByRole("button", { name: "Entrar na turma" }).click();
 		await expect(

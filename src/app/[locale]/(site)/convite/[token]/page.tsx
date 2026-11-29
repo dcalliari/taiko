@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
-import { acceptInviteAction } from "@/actions/auth";
+import { acceptInviteAction, signOutToInviteAction } from "@/actions/auth";
 import { localizedPath } from "@/actions/support";
 import { AuthShell } from "@/components/area/primitives";
 import { buttonOutline, buttonPrimary } from "@/components/area/styles";
@@ -92,6 +92,11 @@ export default async function InvitePage({
 				<p role="alert" className="mt-3 text-sm text-muted-foreground">
 					{t("wrongAccount")}
 				</p>
+				<form action={signOutToInviteAction.bind(null, token)} className="mt-6">
+					<button type="submit" className={`${buttonOutline} w-full`}>
+						{t("switchAccount")}
+					</button>
+				</form>
 			</AuthShell>
 		);
 	}

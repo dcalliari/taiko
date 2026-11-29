@@ -68,7 +68,7 @@ A turma é do instrutor que a criou. Há dois tipos de convite, na mesma tabela:
 
 O banco guarda só o hash do token. O link aparece uma única vez, quando é criado, e não dá para recuperá-lo depois: se for perdido, gera-se outro. Convidar de novo o mesmo e-mail cancela o convite anterior que ainda não foi usado. Qualquer convite pode ser revogado.
 
-O convite por e-mail só é aceito pela conta cujo e-mail é o endereço convidado (maiúsculas e minúsculas não contam). Se o link for repassado, quem o abrir com outra conta vê o aviso de que o convite é de outro e-mail e não entra na turma. O convite por link não tem destinatário: vale para quem o tiver.
+O convite por e-mail só é aceito pela conta cujo e-mail é o endereço convidado (maiúsculas e minúsculas não contam). Se o link for repassado, quem o abrir com outra conta vê o aviso de que o convite é de outro e-mail e não entra na turma. O aviso traz um botão que encerra a sessão e volta ao mesmo convite, de onde a pessoa entra ou cria a conta do endereço convidado. O convite por link não tem destinatário: vale para quem o tiver.
 
 Quem abre o convite sem conta é levado a criar uma (ou a entrar) e volta ao convite depois de confirmar o e-mail.
 
