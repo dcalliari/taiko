@@ -7,18 +7,14 @@ import { env } from "@/env";
 /** Versão da API fixada: a URL base sempre a carrega. */
 export const API_VERSION = "2025-03";
 
-/** Host da API da região configurada. */
+/** Host da API. */
 export function apiHost(): string {
-	return env.NUVEMSHOP_REGION === "intl"
-		? "https://api.tiendanube.com"
-		: "https://api.nuvemshop.com.br";
+	return "https://api.nuvemshop.com.br";
 }
 
 /** Host das páginas de autorização do app e da troca do código pelo token. */
 export function authHost(): string {
-	return env.NUVEMSHOP_REGION === "intl"
-		? "https://www.tiendanube.com"
-		: "https://www.nuvemshop.com.br";
+	return "https://www.nuvemshop.com.br";
 }
 
 /** URL base dos recursos: {host}/{versão}/{store_id}. */

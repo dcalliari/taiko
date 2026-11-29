@@ -47,20 +47,11 @@ describe("credsFromEnv", () => {
 });
 
 describe("hosts", () => {
-	it("usam a API brasileira, com a versão fixada, por padrão", async () => {
+	it("usam a API brasileira, com a versão fixada", async () => {
 		const { apiBase, authHost } = await loadConfig();
 
 		expect(apiBase("123")).toBe("https://api.nuvemshop.com.br/2025-03/123");
 		expect(authHost()).toBe("https://www.nuvemshop.com.br");
-	});
-
-	it("trocam para a Tiendanube com NUVEMSHOP_REGION=intl", async () => {
-		const { apiBase, authHost } = await loadConfig({
-			NUVEMSHOP_REGION: "intl",
-		});
-
-		expect(apiBase("123")).toBe("https://api.tiendanube.com/2025-03/123");
-		expect(authHost()).toBe("https://www.tiendanube.com");
 	});
 });
 

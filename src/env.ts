@@ -20,7 +20,6 @@ export const env = createEnv({
 		NUVEMSHOP_ACCESS_TOKEN: z.string().optional(),
 		NUVEMSHOP_APP_NAME: z.string().default("Kodon Taiko"),
 		NUVEMSHOP_CONTACT_EMAIL: z.email().optional(),
-		NUVEMSHOP_REGION: z.enum(["br", "intl"]).default("br"),
 	},
 	client: {
 		NEXT_PUBLIC_SITE_URL: z.url(),

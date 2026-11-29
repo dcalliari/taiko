@@ -87,7 +87,6 @@ qualquer momento.
    | -------------------- | ---------------------------------------------------------------- |
    | `read_products`      | ler o catálogo e o estoque; webhooks de produto                  |
    | `read_orders`        | webhooks de pedido                                               |
-   | `write_orders`       | mesmo conjunto validado na DAM                                   |
    | `write_draft_orders` | criar o Draft Order do checkout. Sem ele o checkout responde 403 |
 
 4. Guarde o **App ID** (`client_id`) e o **client secret**. O secret também
@@ -107,7 +106,6 @@ produção, os mesmos nomes vão nos secrets do host.
 | `NUVEMSHOP_ACCESS_TOKEN`  | token da loja. Liga o modo real                     | passo 3                                   |
 | `NUVEMSHOP_APP_NAME`      | identificação obrigatória nas chamadas              | livre, padrão `Kodon Taiko`               |
 | `NUVEMSHOP_CONTACT_EMAIL` | contato nas chamadas. Vazio, vai o endereço do site | e-mail do grupo                           |
-| `NUVEMSHOP_REGION`        | `br` (padrão) ou `intl`                             | `br`                                      |
 
 Como as variáveis se comportam:
 
