@@ -1,5 +1,5 @@
 import { createHash, randomBytes } from "node:crypto";
-import { and, desc, eq, isNull, ne, sql } from "drizzle-orm";
+import { and, desc, eq, isNull, lt, sql } from "drizzle-orm";
 import { z } from "zod";
 import type { Database } from "@/db";
 import { enrollment, invite, turma, user } from "@/db/schema";
@@ -84,7 +84,9 @@ const emailsSchema = z
  * Um convite de uso único por endereço, entregue por `deliver`. Convidar o
  * mesmo endereço de novo substitui o convite que ele ainda não usou, mas só
  * depois que a mensagem nova saiu: enquanto ela não chega, o link anterior
- * continua valendo. A primeira falha de entrega encerra o lote: o convite que
+ * continua valendo. Só os convites mais antigos que o entregue são
+ * substituídos, para que dois envios simultâneos ao mesmo endereço nunca se
+ * cancelem um ao outro. A primeira falha de entrega encerra o lote: o convite que
  * não saiu é cancelado, porque ninguém conhece o token dele, e os endereços
  * restantes voltam em `undelivered`.
  */
@@ -131,7 +133,7 @@ export async function sendEmailInvites(
 					eq(invite.turmaId, turmaId),
 					eq(invite.kind, "email"),
 					eq(invite.email, email),
-					ne(invite.id, record.id),
+					lt(invite.createdAt, record.createdAt),
 					isNull(invite.revokedAt),
 					eq(invite.uses, 0),
 				),

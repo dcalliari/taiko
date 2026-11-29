@@ -422,6 +422,56 @@ describe("convites", () => {
 		);
 	});
 
+	it.each([
+		{ order: "na ordem em que começaram", firstToFinish: 0 },
+		{ order: "na ordem inversa", firstToFinish: 1 },
+	])(
+		"dois envios sobrepostos ao mesmo endereço, entregues $order, deixam o mais novo valendo",
+		async ({ firstToFinish }) => {
+			const created = await createTurma(db, instructor, {
+				name: "Sobrepostos",
+			});
+			const address = "sobreposta@teste.local";
+
+			const start = () => {
+				let release = () => {};
+				const released = new Promise<void>((resolve) => {
+					release = resolve;
+				});
+				let reached = () => {};
+				const waiting = new Promise<void>((resolve) => {
+					reached = resolve;
+				});
+				const result = sendEmailInvites(
+					db,
+					instructor,
+					created.id,
+					[address],
+					async () => {
+						reached();
+						await released;
+					},
+				);
+				return { release, waiting, result };
+			};
+
+			const calls = [start()];
+			await calls[0].waiting;
+			calls.push(start());
+			await calls[1].waiting;
+
+			calls[firstToFinish].release();
+			await calls[firstToFinish].result;
+			calls[1 - firstToFinish].release();
+			const [older, newer] = await Promise.all(
+				calls.map(async (call) => (await call.result).sent[0]),
+			);
+
+			expect((await lookupInvite(db, older.token))?.state).toBe("revoked");
+			expect((await lookupInvite(db, newer.token))?.state).toBe("valid");
+		},
+	);
+
 	it("recusa lista de endereços malformada, vazia ou grande demais", async () => {
 		const created = await createTurma(db, instructor, { name: "Listas" });
 		await expect(
