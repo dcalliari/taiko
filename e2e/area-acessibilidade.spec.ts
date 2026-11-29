@@ -118,6 +118,8 @@ test.describe("área: acessibilidade (WCAG 2.1 AA)", () => {
 		await student.goto((await linkFromEmail(studentEmail)).link);
 		await expectNoViolations(student);
 		await student.getByRole("button", { name: "Entrar na turma" }).click();
+		// O convite e a turma têm o mesmo título: só a URL prova que a entrada terminou.
+		await student.waitForURL(/\/area\/turmas\/[0-9a-f-]{36}$/);
 		await expect(
 			student.getByRole("heading", { level: 1, name: "Turma acessível" }),
 		).toBeVisible();

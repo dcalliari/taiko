@@ -344,6 +344,8 @@ test.describe("área: acesso negado", () => {
 
 		await first.page.goto(link);
 		await first.page.getByRole("button", { name: "Entrar na turma" }).click();
+		// O convite e a turma têm o mesmo título: só a URL prova que a entrada terminou.
+		await first.page.waitForURL(/\/area\/turmas\/[0-9a-f-]{36}$/);
 		await expect(
 			first.page.getByRole("heading", { level: 1, name: "Turma dos convites" }),
 		).toBeVisible();
