@@ -15,6 +15,8 @@ permissions:
 env:
   NEXT_PUBLIC_SITE_URL: http://localhost:3210
   DATABASE_URL: postgres://taiko@localhost:5432/taiko
+  # Só para o CI: sessões criadas aqui não existem em nenhum outro lugar.
+  BETTER_AUTH_SECRET: apenas-ci-sessoes-descartaveis-0123456789
 
 jobs:
   quality:
