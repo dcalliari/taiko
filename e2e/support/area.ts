@@ -9,12 +9,14 @@ import {
 	type Page,
 } from "@playwright/test";
 import { emailFile } from "../../playwright.config";
+import { testPassword } from "../../src/lib/auth/test-password";
 
 /** Apoio dos fluxos da área autenticada: contas, e-mails e papéis. */
 
 const run = promisify(execFile);
 
-export const PASSWORD = "tambor-de-madeira-42";
+/** Uma por processo de teste: cada conta é criada e usada no mesmo teste. */
+export const PASSWORD = testPassword();
 
 interface SentEmail {
 	to: string;

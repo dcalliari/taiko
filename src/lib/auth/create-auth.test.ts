@@ -12,9 +12,10 @@ import {
 	currentActor,
 	localeOfLink,
 } from "./create-auth";
+import { testPassword } from "./test-password";
 
 const ORIGIN = "http://localhost:3000";
-const PASSWORD = "tambor-de-madeira-42";
+const PASSWORD = testPassword();
 
 let db: Database;
 let close: () => Promise<void>;
@@ -170,7 +171,7 @@ describe("cadastro e confirmação de e-mail", () => {
 
 	it("recusa senha errada", async () => {
 		const { email } = await verifiedAccount();
-		await expect(signIn(email, "senha-errada-123")).rejects.toMatchObject({
+		await expect(signIn(email, testPassword())).rejects.toMatchObject({
 			statusCode: 401,
 		});
 	});
@@ -178,7 +179,7 @@ describe("cadastro e confirmação de e-mail", () => {
 	it("recusa senha curta", async () => {
 		await expect(
 			auth.api.signUpEmail({
-				body: { name: "Curta", email: newEmail(), password: "1234567" },
+				body: { name: "Curta", email: newEmail(), password: testPassword(7) },
 			}),
 		).rejects.toMatchObject({ statusCode: 400 });
 	});
@@ -234,7 +235,7 @@ describe("recuperação de senha", () => {
 		expect(link.origin).toBe(ORIGIN);
 		const token = link.pathname.split("/").at(-1) as string;
 
-		const newPassword = "nova-senha-do-tambor-77";
+		const newPassword = testPassword();
 		await auth.api.resetPassword({ body: { newPassword, token } });
 
 		expect(await currentActor(auth, headers)).toBeNull();
@@ -251,11 +252,11 @@ describe("recuperação de senha", () => {
 		});
 		const token = lastLinkTo(email).pathname.split("/").at(-1) as string;
 		await auth.api.resetPassword({
-			body: { newPassword: "primeira-troca-123", token },
+			body: { newPassword: testPassword(), token },
 		});
 		await expect(
 			auth.api.resetPassword({
-				body: { newPassword: "segunda-troca-456", token },
+				body: { newPassword: testPassword(), token },
 			}),
 		).rejects.toMatchObject({ statusCode: 400 });
 	});
@@ -373,7 +374,7 @@ describe("administração de usuários", () => {
 		).rejects.toMatchObject(denied);
 		await expect(
 			auth.api.setUserPassword({
-				body: { userId: target.id, newPassword: "tomada-de-conta-1" },
+				body: { userId: target.id, newPassword: testPassword() },
 				headers: admin.headers,
 			}),
 		).rejects.toMatchObject(denied);
@@ -483,7 +484,7 @@ describe("chamada pela porta das requisições", () => {
 		const { result, cookies } = await callAuthEndpoint(
 			limited,
 			"/sign-in/email",
-			{ email, password: "senha-errada-123" },
+			{ email, password: testPassword() },
 			visitor(),
 		);
 
@@ -502,7 +503,7 @@ describe("chamada pela porta das requisições", () => {
 			callAuthEndpoint(
 				limited,
 				"/sign-in/email",
-				{ email, password: "senha-errada-123" },
+				{ email, password: testPassword() },
 				headers,
 			);
 

@@ -1,4 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
+import { testPassword } from "../src/lib/auth/test-password";
 import {
 	type Account,
 	createAccount,
@@ -107,7 +108,7 @@ test.describe("área: quem não tem sessão", () => {
 		await account.context.clearCookies();
 		const page = account.page;
 
-		await signIn(page, account.email, "senha-errada-123");
+		await signIn(page, account.email, testPassword());
 		await expect(formAlert(page)).toHaveText("E-mail ou senha incorretos.");
 		// O que a pessoa digitou continua no campo.
 		await expect(page.getByLabel("E-mail")).toHaveValue(account.email);
@@ -187,15 +188,16 @@ test.describe("área: recuperação de senha", () => {
 			"Redefinição de senha | Grupo Kodon Amazon Taiko",
 		);
 
+		const newPassword = testPassword();
 		await page.goto(link);
-		await page.getByLabel("Nova senha").fill("nova-senha-do-tambor-77");
+		await page.getByLabel("Nova senha").fill(newPassword);
 		await page.getByRole("button", { name: "Salvar nova senha" }).click();
 		await expect(page.getByRole("status")).toHaveText(
 			"Senha alterada. Entre com a nova senha.",
 		);
 
 		await page.getByLabel("E-mail").fill(account.email);
-		await page.getByLabel("Senha").fill("nova-senha-do-tambor-77");
+		await page.getByLabel("Senha").fill(newPassword);
 		await page.getByRole("button", { name: "Entrar" }).click();
 		await expect(page).toHaveURL("/area");
 
