@@ -59,8 +59,16 @@ describe("transporte do Resend", () => {
 		return fetchMock;
 	}
 
+	function rateLimited(headers?: HeadersInit) {
+		return Response.json(
+			{ name: "rate_limit_exceeded", message: "Too many requests" },
+			{ status: 429, headers },
+		);
+	}
+
 	afterEach(() => {
 		vi.unstubAllGlobals();
+		vi.useRealTimers();
 	});
 
 	it("entrega a mensagem pela API, com a chave e o remetente", async () => {
@@ -117,6 +125,66 @@ describe("transporte do Resend", () => {
 		);
 	});
 
+	it("repete depois de um 429, esperando o retry-after", async () => {
+		vi.useFakeTimers();
+		const fetchMock = vi
+			.fn<typeof fetch>()
+			.mockResolvedValueOnce(rateLimited({ "retry-after": "1" }))
+			.mockResolvedValueOnce(Response.json({ id: "abc" }));
+		vi.stubGlobal("fetch", fetchMock);
+
+		const sent = transport.send(confirmation);
+		await vi.advanceTimersByTimeAsync(999);
+		expect(fetchMock).toHaveBeenCalledOnce();
+		await vi.advanceTimersByTimeAsync(1);
+
+		await expect(sent).resolves.toBeUndefined();
+		expect(fetchMock).toHaveBeenCalledTimes(2);
+		expect(JSON.parse(String(fetchMock.mock.calls[1][1]?.body))).toEqual(
+			JSON.parse(String(fetchMock.mock.calls[0][1]?.body)),
+		);
+	});
+
+	it("sem retry-after, repete depois de uma espera curta", async () => {
+		vi.useFakeTimers();
+		const fetchMock = vi
+			.fn<typeof fetch>()
+			.mockResolvedValueOnce(rateLimited())
+			.mockResolvedValueOnce(Response.json({ id: "abc" }));
+		vi.stubGlobal("fetch", fetchMock);
+
+		const sent = transport.send(confirmation);
+		await vi.advanceTimersByTimeAsync(500);
+
+		await expect(sent).resolves.toBeUndefined();
+		expect(fetchMock).toHaveBeenCalledTimes(2);
+	});
+
+	it("desiste na terceira tentativa quando o 429 persiste", async () => {
+		vi.useFakeTimers();
+		const fetchMock = vi.fn<typeof fetch>(async () =>
+			rateLimited({ "retry-after": "3600" }),
+		);
+		vi.stubGlobal("fetch", fetchMock);
+
+		const failure = transport.send(confirmation).catch((e: Error) => e);
+		await vi.advanceTimersByTimeAsync(4_000);
+
+		const error = await failure;
+		expect(String(error)).toContain(
+			"O Resend recusou o e-mail (HTTP 429): rate_limit_exceeded: Too many requests",
+		);
+		expect(String(error)).not.toContain(secretLink);
+		expect(fetchMock).toHaveBeenCalledTimes(3);
+	});
+
+	it("não repete uma recusa que não é 429", async () => {
+		const fetchMock = stubFetch(new Response("", { status: 500 }));
+
+		await expect(transport.send(confirmation)).rejects.toThrow("HTTP 500");
+		expect(fetchMock).toHaveBeenCalledOnce();
+	});
+
 	it("não imprime nem devolve no erro o link da mensagem", async () => {
 		const spies = (["info", "log", "warn", "error"] as const).map((level) =>
 			vi.spyOn(console, level).mockImplementation(() => {}),
@@ -127,8 +195,8 @@ describe("transporte do Resend", () => {
 
 		stubFetch(
 			Response.json(
-				{ name: "rate_limit_exceeded", message: "Too many requests" },
-				{ status: 429 },
+				{ name: "validation_error", message: "Invalid `to` field" },
+				{ status: 422 },
 			),
 		);
 		const error = await transport.send(confirmation).catch((e: Error) => e);

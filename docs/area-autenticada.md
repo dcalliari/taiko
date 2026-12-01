@@ -182,7 +182,7 @@ O envio real é feito pelo [Resend](https://resend.com), pela API HTTP dele (`re
 
 5. Faça um novo deploy e crie uma conta de teste para conferir que a confirmação chega.
 
-A configuração é conferida na inicialização. A aplicação recusa subir com `RESEND_API_KEY` sem `EMAIL_FROM` (ou o contrário), com `EMAIL_TRANSPORT=resend` sem os dois, e com um `EMAIL_FROM` que não seja `endereco@dominio` ou `Nome <endereco@dominio>`. A chave e o remetente sozinhos não ligam o envio: é `EMAIL_TRANSPORT=resend` que liga.
+A configuração é conferida na inicialização. A aplicação recusa subir com `EMAIL_TRANSPORT=resend` sem `RESEND_API_KEY` ou sem `EMAIL_FROM`, e com um `EMAIL_FROM` que não seja `endereco@dominio` ou `Nome <endereco@dominio>`. A chave e o remetente sozinhos não ligam o envio: é `EMAIL_TRANSPORT=resend` que liga.
 
 Sem `EMAIL_TRANSPORT`:
 
@@ -191,7 +191,7 @@ Sem `EMAIL_TRANSPORT`:
 
 `EMAIL_TRANSPORT=console` em produção faz as mensagens saírem no log do servidor. Serve para um teste controlado, não para uso real: os links de confirmação e de redefinição ficam visíveis a quem lê o log. Com `resend`, nenhuma mensagem nem link vai para o log.
 
-Quando o Resend recusa a mensagem, não responde em 10 segundos ou a rede falha, o `send` lança erro com o status e o motivo dado pelo provedor, sem o conteúdo da mensagem. No convite por e-mail a falha cancela só o convite que não saiu, encerra o lote e mostra ao instrutor os endereços que ficaram sem convite novo. Na confirmação de conta e na redefinição de senha a biblioteca envia em segundo plano: a falha aparece só no log do servidor (`Failed to run background task`), então vale monitorar essa linha.
+Quando o Resend responde 429 (limite de requisições), o `send` espera o `retry-after` (ou meio segundo, sem o cabeçalho; nunca mais de 2 segundos por espera) e tenta de novo, até 3 tentativas por mensagem. Quando o Resend recusa a mensagem, não responde em 10 segundos ou a rede falha, o `send` lança erro com o status e o motivo dado pelo provedor, sem o conteúdo da mensagem. No convite por e-mail a falha cancela só o convite que não saiu, encerra o lote e mostra ao instrutor os endereços que ficaram sem convite novo. Na confirmação de conta e na redefinição de senha a biblioteca envia em segundo plano: a falha aparece só no log do servidor (`Failed to run background task`), então vale monitorar essa linha.
 
 Para trocar de provedor (Amazon SES, Postmark, SMTP):
 

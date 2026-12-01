@@ -73,23 +73,6 @@ describe("env", () => {
 			await expect(loadEnv()).resolves.toBeDefined();
 		});
 
-		it("recusa a chave sem o remetente", async () => {
-			vi.stubEnv("EMAIL_TRANSPORT", "resend");
-			vi.stubEnv("RESEND_API_KEY", "re_teste");
-
-			expect(await refusal()).toContain(
-				"RESEND_API_KEY e EMAIL_FROM precisam ser definidos juntos",
-			);
-		});
-
-		it("recusa o remetente sem a chave, mesmo sem escolher o transporte", async () => {
-			vi.stubEnv("EMAIL_FROM", "nao-responda@kodon.test");
-
-			expect(await refusal()).toContain(
-				"RESEND_API_KEY e EMAIL_FROM precisam ser definidos juntos",
-			);
-		});
-
 		it("recusa o transporte sem a chave e o remetente", async () => {
 			vi.stubEnv("EMAIL_TRANSPORT", "resend");
 

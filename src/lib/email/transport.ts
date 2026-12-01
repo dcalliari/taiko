@@ -58,6 +58,11 @@ const RESEND_ENDPOINT = "https://api.resend.com/emails";
 // O envio de confirmação e de redefinição roda em segundo plano: sem prazo,
 // um provedor que não responde prenderia a tarefa indefinidamente.
 const RESEND_TIMEOUT_MS = 10_000;
+// Um lote de convites passa do limite de requisições por segundo do Resend:
+// o 429 é repetido, mas com espera curta, porque o envio segura uma requisição.
+const RESEND_MAX_ATTEMPTS = 3;
+const RESEND_RETRY_FALLBACK_MS = 500;
+const RESEND_RETRY_MAX_WAIT_MS = 2_000;
 
 type ResendConfig = {
 	apiKey: string;
@@ -87,6 +92,17 @@ async function resendRefusal(response: Response): Promise<string> {
 	return "sem detalhe do provedor";
 }
 
+/** Quanto esperar antes de repetir um 429: o `retry-after` (em segundos), com teto. */
+function resendRetryWait(response: Response): number {
+	const header = response.headers.get("retry-after");
+	const seconds = header === null ? Number.NaN : Number(header);
+	const wait =
+		Number.isFinite(seconds) && seconds >= 0
+			? seconds * 1000
+			: RESEND_RETRY_FALLBACK_MS;
+	return Math.min(wait, RESEND_RETRY_MAX_WAIT_MS);
+}
+
 /** Produção: entrega pela API HTTP do Resend. */
 export function resendTransport({
 	apiKey,
@@ -95,24 +111,30 @@ export function resendTransport({
 	return {
 		available: true,
 		async send({ to, subject, text }) {
-			let response: Response;
-			try {
-				response = await fetch(RESEND_ENDPOINT, {
-					method: "POST",
-					headers: {
-						Authorization: `Bearer ${apiKey}`,
-						"Content-Type": "application/json",
-					},
-					body: JSON.stringify({ from, to: [to], subject, text }),
-					signal: AbortSignal.timeout(RESEND_TIMEOUT_MS),
-				});
-			} catch (cause) {
-				throw new Error("Não foi possível falar com o Resend.", { cause });
-			}
-			if (!response.ok) {
-				throw new Error(
-					`O Resend recusou o e-mail (HTTP ${response.status}): ${await resendRefusal(response)}`,
-				);
+			for (let attempt = 1; ; attempt++) {
+				let response: Response;
+				try {
+					response = await fetch(RESEND_ENDPOINT, {
+						method: "POST",
+						headers: {
+							Authorization: `Bearer ${apiKey}`,
+							"Content-Type": "application/json",
+						},
+						body: JSON.stringify({ from, to: [to], subject, text }),
+						signal: AbortSignal.timeout(RESEND_TIMEOUT_MS),
+					});
+				} catch (cause) {
+					throw new Error("Não foi possível falar com o Resend.", { cause });
+				}
+				if (response.ok) return;
+				if (response.status !== 429 || attempt === RESEND_MAX_ATTEMPTS) {
+					throw new Error(
+						`O Resend recusou o e-mail (HTTP ${response.status}): ${await resendRefusal(response)}`,
+					);
+				}
+				const wait = resendRetryWait(response);
+				await response.body?.cancel();
+				await new Promise((resolve) => setTimeout(resolve, wait));
 			}
 		},
 	};

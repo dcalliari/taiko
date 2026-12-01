@@ -90,15 +90,6 @@ export const env = createEnv({
 			.refine(
 				(values) =>
 					!isServer ||
-					Boolean(values.RESEND_API_KEY) === Boolean(values.EMAIL_FROM),
-				{
-					path: ["EMAIL_FROM"],
-					message: "RESEND_API_KEY e EMAIL_FROM precisam ser definidos juntos",
-				},
-			)
-			.refine(
-				(values) =>
-					!isServer ||
 					values.EMAIL_TRANSPORT !== "resend" ||
 					Boolean(values.RESEND_API_KEY && values.EMAIL_FROM),
 				{

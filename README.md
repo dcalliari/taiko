@@ -67,7 +67,7 @@ o build e a inicialização com uma mensagem dizendo qual variável falhou.
 | `DATABASE_URL`         | servidor | String de conexão do Postgres.                                                                                                                |
 | `BETTER_AUTH_SECRET`   | servidor | Assina os cookies de sessão da área. Pelo menos 32 caracteres; gere com `openssl rand -base64 32`. O valor de exemplo é recusado em produção. |
 | `EMAIL_TRANSPORT`      | servidor | Opcional. `resend` (envio real), `console` ou `file`. Sem valor: console em desenvolvimento e envio recusado em produção.                     |
-| `RESEND_API_KEY`       | servidor | Chave de API do Resend. Exigida com `EMAIL_TRANSPORT=resend`, sempre junto de `EMAIL_FROM`.                                                   |
+| `RESEND_API_KEY`       | servidor | Chave de API do Resend. Exigida com `EMAIL_TRANSPORT=resend`, assim como `EMAIL_FROM`.                                                        |
 | `EMAIL_FROM`           | servidor | Remetente dos e-mails, de um domínio verificado no Resend: `Kodon Taiko <nao-responda@seu-dominio>`.                                          |
 | `EMAIL_FILE`           | servidor | Opcional. Arquivo de saída quando `EMAIL_TRANSPORT=file` (testes de fluxo).                                                                   |
 | `AUTH_RATE_LIMIT`      | servidor | Opcional. `on` (padrão) ou `off`; só os testes de fluxo desligam o limite de tentativas.                                                      |
@@ -203,7 +203,7 @@ ninguém consegue criar conta. O passo a passo está em
    que ele mostrar. Com o domínio verificado, crie uma chave de API e defina
    `EMAIL_TRANSPORT=resend`, `RESEND_API_KEY` e `EMAIL_FROM` (por exemplo
    `Kodon Taiko <nao-responda@seu-dominio>`). As três andam juntas: o build
-   falha se a chave ficar sem o remetente. Detalhes em
+   falha com `EMAIL_TRANSPORT=resend` sem a chave ou sem o remetente. Detalhes em
    [docs/area-autenticada.md](docs/area-autenticada.md).
 5. Em Settings > Build and Deployment, use como Build Command
    `npm run db:migrate && npm run build`, para aplicar as migrations a cada deploy.
