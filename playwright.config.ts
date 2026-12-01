@@ -1,7 +1,17 @@
+import path from "node:path";
+import nextEnv from "@next/env";
 import { defineConfig, devices } from "@playwright/test";
+
+// Os testes da área falam com o banco (scripts/set-role.mjs): carrega os
+// mesmos arquivos .env que o Next, como faz o drizzle.config.ts. O pacote é
+// CommonJS e o Playwright carrega este arquivo como módulo ES.
+nextEnv.loadEnvConfig(process.cwd());
 
 const port = Number(process.env.E2E_PORT ?? 3210);
 const baseURL = `http://localhost:${port}`;
+
+/** Onde o servidor sob teste grava os e-mails que enviaria. */
+export const emailFile = path.resolve("test-results/outbox/emails.jsonl");
 
 export default defineConfig({
 	testDir: "./e2e",
@@ -30,6 +40,15 @@ export default defineConfig({
 			// nunca criam pedido na loja real de quem a tem configurada.
 			NUVEMSHOP_STORE_ID: "",
 			NUVEMSHOP_ACCESS_TOKEN: "",
+			// Sessões dos testes são descartáveis e não saem desta máquina.
+			BETTER_AUTH_SECRET:
+				process.env.BETTER_AUTH_SECRET ??
+				"apenas-e2e-sessoes-descartaveis-0123456789",
+			// Os e-mails vão para um arquivo que os testes leem (e2e/support).
+			EMAIL_TRANSPORT: "file",
+			EMAIL_FILE: emailFile,
+			// Os testes entram muito mais rápido que uma pessoa.
+			AUTH_RATE_LIMIT: "off",
 		},
 	},
 });

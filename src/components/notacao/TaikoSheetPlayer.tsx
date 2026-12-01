@@ -21,6 +21,8 @@ export type TaikoSheetPlayerLabels = TaikoPlayerLabels & {
 	view: string;
 	views: Record<SheetView, string>;
 	downloadPdf: string;
+	/** Accessible name of each page. `{title}`, `{n}` and `{total}` are replaced. */
+	page: string;
 };
 
 export type TaikoSheetPlayerProps = {
@@ -107,6 +109,7 @@ export function TaikoSheetPlayer({
 				view={view}
 				options={options}
 				activeKeys={snapshot.activeKeys}
+				pageLabel={labels?.page}
 			/>
 		</div>
 	);

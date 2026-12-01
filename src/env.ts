@@ -1,6 +1,9 @@
 import { createEnv } from "@t3-oss/env-nextjs";
 import { z } from "zod";
 
+// O valor de exemplo é público: quem o conhece forja cookies de sessão.
+const EXAMPLE_AUTH_SECRET = "apenas-desenvolvimento-troque-em-producao";
+
 /**
  * Fonte única das variáveis de ambiente, validadas na inicialização.
  * Variável nova entra aqui e em .env.example; o código lê de `env`, nunca de
@@ -20,6 +23,22 @@ export const env = createEnv({
 		NUVEMSHOP_ACCESS_TOKEN: z.string().optional(),
 		NUVEMSHOP_APP_NAME: z.string().default("Kodon Taiko"),
 		NUVEMSHOP_CONTACT_EMAIL: z.email().optional(),
+		// Assina os cookies de sessão. Trocar o valor encerra todas as sessões.
+		BETTER_AUTH_SECRET: z
+			.string()
+			.min(32)
+			.refine(
+				(value) =>
+					process.env.NODE_ENV !== "production" ||
+					value !== EXAMPLE_AUTH_SECRET,
+				"em produção, gere um segredo próprio em vez de usar o de .env.example",
+			),
+		// Sem valor: console em desenvolvimento, recusa de envio em produção.
+		EMAIL_TRANSPORT: z.enum(["console", "file"]).optional(),
+		EMAIL_FILE: z.string().min(1).optional(),
+		// "off" só nos testes automatizados, que entram muito mais rápido que
+		// uma pessoa.
+		AUTH_RATE_LIMIT: z.enum(["on", "off"]).default("on"),
 	},
 	client: {
 		NEXT_PUBLIC_SITE_URL: z.url(),

@@ -1,7 +1,8 @@
 # Kodon Amazon Taiko
 
 Site do grupo de taiko Kodon Amazon Taiko (Belém, PA): páginas institucionais em
-português e japonês, loja e base para a área de alunos e instrutores.
+português e japonês, loja e área de alunos e instrutores, com turmas, fichários
+e as fichas das músicas (folha, player e PDF).
 
 ## Stack
 
@@ -9,6 +10,7 @@ português e japonês, loja e base para a área de alunos e instrutores.
 - Tailwind CSS 3 e framer-motion
 - [next-intl](https://next-intl.dev) para os idiomas (pt padrão, ja em `/ja`)
 - Postgres com [Drizzle ORM](https://orm.drizzle.team)
+- [Better Auth](https://www.better-auth.com) para contas, sessões e papéis
 - Vitest (unidade) e Playwright com axe (fluxos e acessibilidade)
 - Biome (lint e formatação)
 
@@ -27,6 +29,9 @@ npm run db:up        # sobe o Postgres local (docker compose)
 npm run db:migrate   # aplica as migrations
 npm run dev          # http://localhost:3000
 ```
+
+Sem provedor de e-mail em desenvolvimento, os links de confirmação de conta, de
+redefinição de senha e de convite saem no console do `npm run dev`.
 
 O banco local não tem senha e só aceita conexões da própria máquina. Se a porta
 5432 já estiver em uso, suba com outra (`POSTGRES_PORT=5433 npm run db:up`) e
@@ -56,10 +61,17 @@ ajuste `DATABASE_URL` no `.env.local`.
 Declaradas e validadas com zod em `src/env.ts`. Valor ausente ou inválido derruba
 o build e a inicialização com uma mensagem dizendo qual variável falhou.
 
-| Variável               | Onde     | Descrição                                                                                                                                  |
-| ---------------------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
-| `NEXT_PUBLIC_SITE_URL` | cliente  | URL pública do site, sem barra final. Base de canonical, sitemap e Open Graph. Entra no bundle no build: mudar o domínio exige novo build. |
-| `DATABASE_URL`         | servidor | String de conexão do Postgres.                                                                                                             |
+| Variável               | Onde     | Descrição                                                                                                                                     |
+| ---------------------- | -------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| `NEXT_PUBLIC_SITE_URL` | cliente  | URL pública do site, sem barra final. Base de canonical, sitemap e Open Graph. Entra no bundle no build: mudar o domínio exige novo build.    |
+| `DATABASE_URL`         | servidor | String de conexão do Postgres.                                                                                                                |
+| `BETTER_AUTH_SECRET`   | servidor | Assina os cookies de sessão da área. Pelo menos 32 caracteres; gere com `openssl rand -base64 32`. O valor de exemplo é recusado em produção. |
+| `EMAIL_TRANSPORT`      | servidor | Opcional. `console` ou `file`. Sem valor: console em desenvolvimento e envio recusado em produção, até um provedor ser ligado.                |
+| `EMAIL_FILE`           | servidor | Opcional. Arquivo de saída quando `EMAIL_TRANSPORT=file` (testes de fluxo).                                                                   |
+| `AUTH_RATE_LIMIT`      | servidor | Opcional. `on` (padrão) ou `off`; só os testes de fluxo desligam o limite de tentativas.                                                      |
+
+Os detalhes das variáveis da área, do primeiro admin e do provedor de e-mail
+estão em [docs/area-autenticada.md](docs/area-autenticada.md).
 
 As variáveis `NUVEMSHOP_*` ligam a loja real e são todas opcionais: sem elas a
 loja roda em modo MOCK, com um catálogo provisório. Estão descritas em
@@ -84,20 +96,29 @@ src/
       (site)/            páginas públicas, com cabeçalho e rodapé
         page.tsx         página inicial
         loja/            loja: vitrine, produto, checkout e pedido confirmado
+        entrar/, cadastro/, convite/...   contas e convites
+      area/              área de alunos e instrutores (exige sessão)
+    api/auth/            endpoints do Better Auth
     api/health/          verificação de saúde (aplicação + banco)
     api/nuvemshop/       instalação do app e webhooks da Nuvemshop
     api/loja/checkout/   entrega do carrinho ao checkout hospedado
     robots.ts, sitemap.ts
+  actions/               ações do servidor da área
   components/            componentes de interface (ui/ tem as peças genéricas)
+    area/                telas da área
+    notacao/             folha, player e PDF das fichas
   db/                    conexão, schema e banco de teste
   i18n/                  rotas, navegação e textos (locales/pt.json, ja.json)
   lib/                   utilitários (seo, security/csp) e a loja (nuvemshop,
                          storefront, cart)
+    area/                regras de acesso e domínio da área (ver docs/area-autenticada.md)
+    auth/, email/        autenticação e envio de e-mail
     notacao/             motor das fichas de taiko (ver docs/notacao.md)
   env.ts                 variáveis de ambiente validadas
-  proxy.ts               idioma da requisição e Content-Security-Policy
+  proxy.ts               idioma, Content-Security-Policy e redirecionamento ao login
 drizzle/                 migrations geradas
 e2e/                     testes Playwright
+scripts/set-role.mjs     define o papel de uma conta (é assim que nasce o primeiro admin)
 ```
 
 Convenções que o restante do projeto precisa seguir:
@@ -138,7 +159,10 @@ Os testes de fluxo fazem o build de produção, sobem o servidor na porta 3210
 (`E2E_PORT` muda) e cobrem: página inicial em pt e ja, troca de idioma, loja
 (vitrine, produto, carrinho e checkout), 404, cabeçalhos de segurança, CSP,
 sitemap, verificação de saúde e acessibilidade (axe, WCAG 2.1 AA). A loja roda
-sempre em modo MOCK nesses testes, mesmo com a loja real no `.env.local`.
+sempre em modo MOCK nesses testes, mesmo com a loja real no `.env.local`. Na
+área, cobrem cadastro e confirmação por e-mail, recuperação de senha, o caminho
+do instrutor e do aluno do convite ao progresso (com a ficha tocando e o PDF
+baixado), a administração de usuários e tudo o que cada papel não pode alcançar.
 
 ## Segurança
 
@@ -150,11 +174,18 @@ sempre em modo MOCK nesses testes, mesmo com a loja real no `.env.local`.
   `images.remotePatterns` no `next.config.ts`.
 - O HSTS usa `includeSubDomains`: todo subdomínio do domínio de produção precisa
   atender em HTTPS.
+- Na área, toda página e toda ação confere a sessão e as regras de acesso no
+  servidor (`src/lib/area/authorization.ts`), e entrar, cadastrar e pedir
+  redefinição de senha têm limite de tentativas por IP. Veja
+  [docs/area-autenticada.md](docs/area-autenticada.md).
 
 ## Deploy
 
 A aplicação é um servidor Next.js comum e precisa de duas coisas: um Postgres e
-as variáveis de ambiente acima.
+as variáveis de ambiente acima. A área de alunos e instrutores ainda depende de
+um provedor de e-mail, que não está ligado: sem ele o site e a loja funcionam,
+mas ninguém consegue criar conta. O passo a passo está em
+[docs/area-autenticada.md](docs/area-autenticada.md).
 
 ### Vercel
 
@@ -162,15 +193,21 @@ as variáveis de ambiente acima.
 2. Crie um Postgres (Neon pelo Marketplace da Vercel, Supabase ou outro) e copie
    a string de conexão.
 3. Em Settings > Environment Variables, defina `NEXT_PUBLIC_SITE_URL` (domínio
-   final, com `https://`) e `DATABASE_URL`. Para a loja real, também as
-   variáveis `NUVEMSHOP_*` de [docs/nuvemshop.md](docs/nuvemshop.md).
+   final, com `https://`), `DATABASE_URL` e `BETTER_AUTH_SECRET`. Para a loja
+   real, também as variáveis `NUVEMSHOP_*` de
+   [docs/nuvemshop.md](docs/nuvemshop.md).
 4. Em Settings > Build and Deployment, use como Build Command
    `npm run db:migrate && npm run build`, para aplicar as migrations a cada deploy.
 5. Aponte o domínio e confira `https://seu-dominio/api/health`.
 
 Deploys de Preview rodam o mesmo comando de build. Dê a eles um banco próprio
 (uma branch do Neon, por exemplo) definindo `DATABASE_URL` só para o ambiente
-Preview, senão uma branch em teste migra o banco de produção.
+Preview, senão uma branch em teste migra o banco de produção. A área só aceita
+entrar e cadastrar pelo endereço de `NEXT_PUBLIC_SITE_URL`: em um Preview com
+outro domínio, defina essa variável com o endereço do próprio Preview.
+
+Depois do primeiro deploy, cadastre-se pelo site e torne a sua conta admin com
+`scripts/set-role.mjs` (veja docs/area-autenticada.md).
 
 ### Outro host
 

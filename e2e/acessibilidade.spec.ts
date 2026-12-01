@@ -1,5 +1,5 @@
-import AxeBuilder from "@axe-core/playwright";
 import { expect, type Page, test } from "@playwright/test";
+import { expectNoViolations } from "./support/axe";
 
 // Com movimento reduzido o carrossel não troca sozinho e sobram só as
 // transições de opacidade, o que deixa a análise estável.
@@ -17,19 +17,6 @@ async function revealAllSections(page: Page) {
 	});
 	// Maior atraso + duração das animações de entrada (linha do tempo: 0.8s + 0.6s).
 	await page.waitForTimeout(2000);
-}
-
-async function expectNoViolations(page: Page) {
-	const results = await new AxeBuilder({ page })
-		.withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
-		.analyze();
-
-	expect(
-		results.violations.map(({ id, nodes }) => ({
-			id,
-			nodes: nodes.map((node) => node.target.join(" ")),
-		})),
-	).toEqual([]);
 }
 
 test.describe("acessibilidade (WCAG 2.1 AA)", () => {
