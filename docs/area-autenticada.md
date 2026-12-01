@@ -231,7 +231,6 @@ O servidor sob teste roda com `AUTH_RATE_LIMIT=off`, porque os testes entram mui
 
 Nada disto foi construído. Ficam registradas porque apareceram durante o trabalho.
 
-- **Provedor de e-mail.** É o que falta para a área funcionar em produção (seção 7).
 - **Níveis e testes de habilidade.** O grupo tem níveis (oficina, intermediário) e um teste de habilidades para passar de um ao outro: músicas avaliadas (Buchi Awase, Miyake, Chichibu Yatai-Bayashi), competências avaliadas em todas (canto da melodia e kakegoe, melodia, postura e execução, segurança e adaptabilidade), 10 pontos por música e aprovação com mínimo de 7 em cada. O esquema comporta isso de forma aditiva: nível como coluna em `turma` e em `user`, e tabelas novas de avaliação ligadas a `turma` e a `ficha`.
 - **Troca de dono.** Turma e fichário não mudam de dono pela interface. O admin gerencia os de qualquer pessoa, mas não os transfere.
 - **Exclusão de conta.** Não há exclusão de conta, nem pelo usuário nem pelo admin. O bloqueio impede o acesso e mantém os dados.
