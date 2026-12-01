@@ -133,13 +133,15 @@ scripts/set-role.mjs       define o papel de uma conta direto no banco
 
 ### Variáveis de ambiente
 
-| Variável               | Obrigatória | Descrição                                                                                                                                 |
-| ---------------------- | ----------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
-| `BETTER_AUTH_SECRET`   | sim         | Assina os cookies de sessão. Pelo menos 32 caracteres. Gere com `openssl rand -base64 32`. Trocar o valor encerra todas as sessões.       |
-| `NEXT_PUBLIC_SITE_URL` | sim         | Já existia. Na área, é a origem dos links enviados por e-mail e a única origem de onde a autenticação aceita requisições.                 |
-| `EMAIL_TRANSPORT`      | não         | `console` imprime as mensagens em vez de enviar; `file` grava em `EMAIL_FILE`. Sem valor: console em desenvolvimento, recusa em produção. |
-| `EMAIL_FILE`           | não         | Caminho do arquivo quando `EMAIL_TRANSPORT=file`. Usado pelos testes de fluxo.                                                            |
-| `AUTH_RATE_LIMIT`      | não         | `on` (padrão) ou `off`. Só os testes de fluxo desligam.                                                                                   |
+| Variável               | Obrigatória  | Descrição                                                                                                                                                            |
+| ---------------------- | ------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `BETTER_AUTH_SECRET`   | sim          | Assina os cookies de sessão. Pelo menos 32 caracteres. Gere com `openssl rand -base64 32`. Trocar o valor encerra todas as sessões.                                  |
+| `NEXT_PUBLIC_SITE_URL` | sim          | Já existia. Na área, é a origem dos links enviados por e-mail e a única origem de onde a autenticação aceita requisições.                                            |
+| `EMAIL_TRANSPORT`      | não          | `resend` envia de verdade; `console` imprime as mensagens em vez de enviar; `file` grava em `EMAIL_FILE`. Sem valor: console em desenvolvimento, recusa em produção. |
+| `RESEND_API_KEY`       | com `resend` | Chave de API do Resend. É um segredo.                                                                                                                                |
+| `EMAIL_FROM`           | com `resend` | Remetente, de um domínio verificado no Resend: `Kodon Taiko <nao-responda@seu-dominio>` ou só o endereço.                                                            |
+| `EMAIL_FILE`           | não          | Caminho do arquivo quando `EMAIL_TRANSPORT=file`. Usado pelos testes de fluxo.                                                                                       |
+| `AUTH_RATE_LIMIT`      | não          | `on` (padrão) ou `off`. Só os testes de fluxo desligam.                                                                                                              |
 
 Em produção a aplicação recusa subir com o `BETTER_AUTH_SECRET` de exemplo do `.env.example`.
 
@@ -161,24 +163,40 @@ Localmente, com o `.env.local` já preenchido: `node --env-file=.env.local scrip
 
 O script só aceita contas com e-mail confirmado e papéis válidos. Daí em diante os papéis são geridos em `/area/usuarios`.
 
-### E-mail: falta escolher o provedor
+### E-mail: envio pelo Resend
 
 O site envia três mensagens: confirmação de conta, redefinição de senha e convite para turma. Os textos estão prontos em pt e ja (`src/lib/email/messages.ts`), em texto puro.
 
-**O envio real ainda não está ligado.** O que existe hoje:
+O envio real é feito pelo [Resend](https://resend.com), pela API HTTP dele (`resendTransport`, em `src/lib/email/transport.ts`). Para ligar:
+
+1. Crie a conta no Resend e, em Domains, adicione o domínio de envio (o do site ou um subdomínio, como `mail.seu-dominio`).
+2. Crie no DNS do domínio os registros que o Resend mostrar (SPF e DKIM) e espere o domínio aparecer como verificado. Sem isso o Resend recusa qualquer remetente desse domínio, e nenhuma mensagem sai.
+3. Em API Keys, crie uma chave com permissão de envio.
+4. No host, defina as três variáveis juntas:
+
+   ```bash
+   EMAIL_TRANSPORT=resend
+   RESEND_API_KEY=re_...
+   EMAIL_FROM=Kodon Taiko <nao-responda@seu-dominio>
+   ```
+
+5. Faça um novo deploy e crie uma conta de teste para conferir que a confirmação chega.
+
+A configuração é conferida na inicialização. A aplicação recusa subir com `EMAIL_TRANSPORT=resend` sem `RESEND_API_KEY` ou sem `EMAIL_FROM`, e com um `EMAIL_FROM` que não seja `endereco@dominio` ou `Nome <endereco@dominio>`. A chave e o remetente sozinhos não ligam o envio: é `EMAIL_TRANSPORT=resend` que liga.
+
+Sem `EMAIL_TRANSPORT`:
 
 - Em desenvolvimento, as mensagens saem no console do servidor, com os links.
-- Em produção, sem provedor, nada é enviado: o cadastro e o pedido de redefinição de senha respondem que o envio de e-mail não está configurado, e o convite por e-mail é cancelado com aviso (um convite anterior do mesmo endereço continua valendo). O convite por link continua funcionando, mas ninguém consegue criar conta, porque a conta depende da confirmação por e-mail.
+- Em produção, nada é enviado: o cadastro e o pedido de redefinição de senha respondem que o envio de e-mail não está configurado, e o convite por e-mail é cancelado com aviso (um convite anterior do mesmo endereço continua valendo). O convite por link continua funcionando, mas ninguém consegue criar conta, porque a conta depende da confirmação por e-mail.
 
-`EMAIL_TRANSPORT=console` em produção faz as mensagens saírem no log do servidor. Serve para um teste controlado, não para uso real: os links de confirmação e de redefinição ficam visíveis a quem lê o log.
+`EMAIL_TRANSPORT=console` em produção faz as mensagens saírem no log do servidor. Serve para um teste controlado, não para uso real: os links de confirmação e de redefinição ficam visíveis a quem lê o log. Com `resend`, nenhuma mensagem nem link vai para o log.
 
-Para ligar um provedor (Resend, Amazon SES, Postmark, SMTP):
+Quando o Resend responde 429 (limite de requisições), o `send` espera o `retry-after` (ou meio segundo, sem o cabeçalho; nunca mais de 2 segundos por espera) e tenta de novo, até 3 tentativas por mensagem. Quando o Resend recusa a mensagem, não responde em 10 segundos ou a rede falha, o `send` lança erro com o status e o motivo dado pelo provedor, sem o conteúdo da mensagem. No convite por e-mail a falha cancela só o convite que não saiu, encerra o lote e mostra ao instrutor os endereços que ficaram sem convite novo. Na confirmação de conta e na redefinição de senha a biblioteca envia em segundo plano: a falha aparece só no log do servidor (`Failed to run background task`), então vale monitorar essa linha.
 
-1. Em `src/lib/email/transport.ts`, escreva uma função que devolve um `EmailTransport` (`available: true` e um `send` que entrega `to`, `subject` e `text`) e acrescente o caso em `createEmailTransport`.
-2. Em `src/env.ts`, acrescente o nome do provedor às opções de `EMAIL_TRANSPORT` e as variáveis dele (chave de API, remetente). Documente no `.env.example`.
-3. No provedor, verifique o domínio do remetente (SPF e DKIM), senão as mensagens caem no spam.
+Para trocar de provedor (Amazon SES, Postmark, SMTP):
 
-O `send` deve lançar erro quando o provedor recusar a mensagem. No convite por e-mail a falha cancela só o convite que não saiu, encerra o lote e mostra ao instrutor os endereços que ficaram sem convite novo. Na confirmação de conta e na redefinição de senha a biblioteca envia em segundo plano: a falha aparece só no log do servidor (`Failed to run background task`), então vale monitorar essa linha.
+1. Em `src/lib/email/transport.ts`, escreva uma função que devolve um `EmailTransport` (`available: true` e um `send` que entrega `to`, `subject` e `text` e lança erro quando o provedor recusa) e acrescente o caso em `createEmailTransport`.
+2. Em `src/env.ts`, acrescente o nome do provedor às opções de `EMAIL_TRANSPORT` e as variáveis dele. Documente no `.env.example`.
 
 ### Limite de tentativas
 
@@ -213,7 +231,6 @@ O servidor sob teste roda com `AUTH_RATE_LIMIT=off`, porque os testes entram mui
 
 Nada disto foi construído. Ficam registradas porque apareceram durante o trabalho.
 
-- **Provedor de e-mail.** É o que falta para a área funcionar em produção (seção 7).
 - **Níveis e testes de habilidade.** O grupo tem níveis (oficina, intermediário) e um teste de habilidades para passar de um ao outro: músicas avaliadas (Buchi Awase, Miyake, Chichibu Yatai-Bayashi), competências avaliadas em todas (canto da melodia e kakegoe, melodia, postura e execução, segurança e adaptabilidade), 10 pontos por música e aprovação com mínimo de 7 em cada. O esquema comporta isso de forma aditiva: nível como coluna em `turma` e em `user`, e tabelas novas de avaliação ligadas a `turma` e a `ficha`.
 - **Troca de dono.** Turma e fichário não mudam de dono pela interface. O admin gerencia os de qualquer pessoa, mas não os transfere.
 - **Exclusão de conta.** Não há exclusão de conta, nem pelo usuário nem pelo admin. O bloqueio impede o acesso e mantém os dados.

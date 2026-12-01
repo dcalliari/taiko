@@ -66,7 +66,9 @@ o build e a inicialização com uma mensagem dizendo qual variável falhou.
 | `NEXT_PUBLIC_SITE_URL` | cliente  | URL pública do site, sem barra final. Base de canonical, sitemap e Open Graph. Entra no bundle no build: mudar o domínio exige novo build.    |
 | `DATABASE_URL`         | servidor | String de conexão do Postgres.                                                                                                                |
 | `BETTER_AUTH_SECRET`   | servidor | Assina os cookies de sessão da área. Pelo menos 32 caracteres; gere com `openssl rand -base64 32`. O valor de exemplo é recusado em produção. |
-| `EMAIL_TRANSPORT`      | servidor | Opcional. `console` ou `file`. Sem valor: console em desenvolvimento e envio recusado em produção, até um provedor ser ligado.                |
+| `EMAIL_TRANSPORT`      | servidor | Opcional. `resend` (envio real), `console` ou `file`. Sem valor: console em desenvolvimento e envio recusado em produção.                     |
+| `RESEND_API_KEY`       | servidor | Chave de API do Resend. Exigida com `EMAIL_TRANSPORT=resend`, assim como `EMAIL_FROM`.                                                        |
+| `EMAIL_FROM`           | servidor | Remetente dos e-mails, de um domínio verificado no Resend: `Kodon Taiko <nao-responda@seu-dominio>`.                                          |
 | `EMAIL_FILE`           | servidor | Opcional. Arquivo de saída quando `EMAIL_TRANSPORT=file` (testes de fluxo).                                                                   |
 | `AUTH_RATE_LIMIT`      | servidor | Opcional. `on` (padrão) ou `off`; só os testes de fluxo desligam o limite de tentativas.                                                      |
 
@@ -182,9 +184,9 @@ baixado), a administração de usuários e tudo o que cada papel não pode alcan
 ## Deploy
 
 A aplicação é um servidor Next.js comum e precisa de duas coisas: um Postgres e
-as variáveis de ambiente acima. A área de alunos e instrutores ainda depende de
-um provedor de e-mail, que não está ligado: sem ele o site e a loja funcionam,
-mas ninguém consegue criar conta. O passo a passo está em
+as variáveis de ambiente acima. A área de alunos e instrutores depende também
+do envio de e-mail, feito pelo Resend: sem ele o site e a loja funcionam, mas
+ninguém consegue criar conta. O passo a passo está em
 [docs/area-autenticada.md](docs/area-autenticada.md).
 
 ### Vercel
@@ -196,9 +198,16 @@ mas ninguém consegue criar conta. O passo a passo está em
    final, com `https://`), `DATABASE_URL` e `BETTER_AUTH_SECRET`. Para a loja
    real, também as variáveis `NUVEMSHOP_*` de
    [docs/nuvemshop.md](docs/nuvemshop.md).
-4. Em Settings > Build and Deployment, use como Build Command
+4. Para o envio de e-mail, crie uma conta no [Resend](https://resend.com),
+   adicione o domínio de envio em Domains e crie no DNS os registros SPF e DKIM
+   que ele mostrar. Com o domínio verificado, crie uma chave de API e defina
+   `EMAIL_TRANSPORT=resend`, `RESEND_API_KEY` e `EMAIL_FROM` (por exemplo
+   `Kodon Taiko <nao-responda@seu-dominio>`). As três andam juntas: o build
+   falha com `EMAIL_TRANSPORT=resend` sem a chave ou sem o remetente. Detalhes em
+   [docs/area-autenticada.md](docs/area-autenticada.md).
+5. Em Settings > Build and Deployment, use como Build Command
    `npm run db:migrate && npm run build`, para aplicar as migrations a cada deploy.
-5. Aponte o domínio e confira `https://seu-dominio/api/health`.
+6. Aponte o domínio e confira `https://seu-dominio/api/health`.
 
 Deploys de Preview rodam o mesmo comando de build. Dê a eles um banco próprio
 (uma branch do Neon, por exemplo) definindo `DATABASE_URL` só para o ambiente
